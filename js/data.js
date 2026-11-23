@@ -200,7 +200,10 @@ function allInstallments(){
 if(!DATA_READY||!D||!D.installments||!D.yearly)return[];
 try{
 var list=D.installments.map(function(inst){return Object.assign({},inst,{source:'Manual'})});
-D.yearly.forEach(function(y){if(y.pay_mode==='installment'){
+// Nov 23 2026: hide the Auto (yearly forecast) row when a manual installment with the same name exists
+// (same rule the bill generator uses) — avoids 2 rows after "สร้างรายการจริง".
+var _mn={};D.installments.forEach(function(it){if(it&&it.name)_mn[String(it.name).trim().toLowerCase()]=1;});
+D.yearly.forEach(function(y){if(y.pay_mode==='installment'&&!_mn[String(y.name||'').trim().toLowerCase()]){
 var pp=Math.round(y.amount/y.inst_periods*100)/100;
 list.push({name:y.name,type:y.type,card:y.card,own_by:y.own_by||'Me',total:y.amount,per_period:pp,periods:y.inst_periods,
 start_year:y.month>=9?parseInt(D.profile.start_date.slice(0,4)):parseInt(D.profile.start_date.slice(0,4))+1,

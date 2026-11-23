@@ -629,12 +629,22 @@ body+='<div style="font-size:11px;color:var(--text3);text-align:right;margin:4px
 }
 if(d.tasks.length){
 body+='<div style="font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px">Tasks ('+d.tasks.length+')</div>';
-d.tasks.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0);}).forEach(function(t){
+// Nov 23 2026: day popup tasks sorted by urgency — Overdue > ASAP > dated (by time) ; then priority ; Done last
+d.tasks.slice().sort(function(a,b){
+ function r(t){if(t.done||t.status==='cancelled')return 9;var _t=new Date();_t.setHours(0,0,0,0);var dd=t.due_date?new Date(t.due_date+'T00:00:00'):null;
+  if(dd&&dd<_t&&!t._occDate)return 0;if(t.deadline_mode==='asap')return 1;return 2;}
+ var x=r(a)-r(b);if(x)return x;
+ var p=(+a.priority||3)-(+b.priority||3);if(p)return p;
+ return String(a.time||a.due_time||'99').localeCompare(String(b.time||b.due_time||'99'))||String(a.title||'').localeCompare(String(b.title||''));
+}).forEach(function(t){
 var tidx=_dashCalCache.push({_isTask:true,task:t})-1;
 var ovd=false;if(!t.done&&t.deadline_mode==='date'&&t.due_date){var dd=new Date((t.deadline_date||t.due_date)+'T00:00:00');if(!isNaN(dd.getTime())&&dd<_calToday)ovd=true;}
 var _tp=t.cancelled?_calPill('\u2715 Cancelled','#64748b','rgba(100,116,139,.15)'):(t.done?_calPill('\u2713 Done','#15803d','rgba(22,163,74,.14)'):(ovd?_calPill('\u26a0 Overdue','#b91c1c','rgba(220,38,38,.12)'):_calPill('\u23f3 Pending','#b45309','rgba(245,158,11,.18)')));
 body+='<div onclick="dashCalShow('+tidx+')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid var(--border);font-size:13px'+(ovd?';color:var(--error);font-weight:700':'')+(t.done?';opacity:.6':'')+'">'
- +'<span style="flex:none;width:44px;font-family:var(--mono);font-size:12px;color:'+(ovd?'var(--error)':'var(--text2)')+'">'+(t.due_time?esc(String(t.due_time).slice(0,5)):(t.deadline_mode==='asap'?'ASAP':'\ud83d\udcc5'))+'</span>'
+ // Nov 23 2026: coloured "when" pill — Overdue red · ASAP orange · time blue · date grey
+ +'<span style="flex:none;width:54px;text-align:center">'+(function(){var P=function(tx,c,bg){return '<span style="display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:999px;color:'+c+';background:'+bg+';white-space:nowrap">'+tx+'</span>';};
+   if(t.done)return P(t.due_time?esc(String(t.due_time).slice(0,5)):(t.deadline_mode==='asap'?'ASAP':'\ud83d\udcc5'),'var(--text3)','var(--bg3,rgba(0,0,0,.05))');
+   if(ovd)return P('Overdue','#b91c1c','rgba(220,38,38,.14)');if(t.deadline_mode==='asap')return P('ASAP','#c2410c','rgba(249,115,22,.16)');if(t.due_time)return P(esc(String(t.due_time).slice(0,5)),'#1d4ed8','rgba(59,130,246,.14)');return P('\ud83d\udcc5 \u0e27\u0e31\u0e19\u0e19\u0e35\u0e49','#475569','rgba(100,116,139,.13)');})()+'</span>'
  +'<span style="flex:1;min-width:0;white-space:normal;word-break:break-word'+(t.done?';text-decoration:line-through'+(t.cancelled?';font-style:italic':''):'')+'">'+(ovd?'\u26a0\ufe0f ':'')+esc(t.title||'')+(t.category?' <span style="font-size:10px;color:var(--text3)">'+esc(t.category)+'</span>':'')+'</span>'+_tp
  +'<span style="flex:none;color:var(--text3)">\u203a</span></div>';
 });

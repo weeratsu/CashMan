@@ -53,7 +53,7 @@ _allHtml+='<div class="acc-header tl-yr-hdr" style="background:var(--primary-bg)
 
 yrMks.forEach(function(mk){var idx=_globalIdx++;var ag=R.mAgg[mk],net=ag.income-ag.expense,entries=bm[mk]||[],op=idx===0;
 var _hasTd=(ag.y===new Date().getFullYear()&&ag.m===new Date().getMonth());op=op||_hasTd;
-var endCol=ag.end>=ag.start?'var(--success)':'var(--error)';
+var endCol=ag.end>=0?'var(--success)':'var(--error)'; // Nov 23 2026: red only when the closing balance is negative
 var h='<div class="acc-header" onclick="this.querySelector(\'.arr\').classList.toggle(\'open\');this.nextElementSibling.classList.toggle(\'open\')">'+
 '<span class="arr '+(op?'open':'')+'">&#9654;</span><span style="flex:1;font-weight:600">'+MO[ag.m]+' '+ag.y+'</span>'+
 '<span style="font-family:var(--mono);font-size:9px;color:var(--text3);min-width:90px;text-align:right">Open: \u0e3f'+fmt(ag.start)+'</span>'+

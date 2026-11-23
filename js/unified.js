@@ -119,7 +119,9 @@ function migrateToUnified(D, opts){
     if(y.pay_mode==='installment'){
       r.mode='installment';
       r.periods=parseInt(y.inst_periods,10)||1;
-      r.amount=parseFloat(y.amount)||0; // per-period amount (yearly installment stores per-period in amount)
+      // Nov 23 2026 FIX: Yearly amount is the TOTAL (same as Installments page: total / periods).
+      // Was used as per-period → every installment billed the full amount (e.g. 20,652 instead of 5,163).
+      r.amount=Math.round((parseFloat(y.amount)||0)/r.periods*100)/100;
     } else {
       r.mode='full';
       r.amount=parseFloat(y.amount)||0;

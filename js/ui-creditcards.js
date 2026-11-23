@@ -16,9 +16,11 @@ function ccCreditTermDays(c){
 var sd=c.statement_day||1, dl=c.deadline||c.payment_day||1;
 var d=dl-sd; if(d<=0)d+=30; return d;
 }
-// Expiry (YYYY-MM) -> Date at end of that month; returns null if unset/invalid.
+// Expiry (YYYY-MM, or legacy MM/YY) -> Date at end of that month; returns null if unset/invalid.
+// Nov 23 2026: legacy 'MM/YY' (e.g. '09/27') is normalised to 'YYYY-MM' so the <input type=month> shows it.
+function ccExpNorm(v){v=String(v||'').trim();var m=/^(\d{1,2})\s*\/\s*(\d{2}|\d{4})$/.exec(v);if(m){var y=m[2].length===2?'20'+m[2]:m[2];return y+'-'+('0'+m[1]).slice(-2);}return v;}
 function ccExpiryDate(c){
-if(!c.expiry)return null; var p=c.expiry.split('-'); if(p.length<2)return null;
+if(!c.expiry)return null; var p=ccExpNorm(c.expiry).split('-'); if(p.length<2)return null;
 var y=parseInt(p[0]),m=parseInt(p[1]); if(isNaN(y)||isNaN(m))return null;
 return new Date(y,m,0); // day 0 of next month = last day of expiry month
 }
@@ -337,7 +339,7 @@ h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,
 h+=_ccField(i,'name','Card name','text',cardVal(i,'name'));
 h+='<div><label style="color:var(--text3)">Bank</label><select style="width:100%;padding:3px 6px;font-size:10px" onchange="ccSet('+i+',\'bank\',this.value)">'+(typeof bankOpts==='function'?bankOpts(cardVal(i,'bank')||''):'<option>'+esc(cardVal(i,'bank')||'')+'</option>')+'</select><div style="font-size:8px;color:var(--text3);margin-top:1px">Manage list in Setup \u2192 Banks</div></div>';
 h+=_ccField(i,'last4','Last 4 digits','text',cardVal(i,'last4'));
-h+=_ccField(i,'expiry','Expiry (month)','month',cardVal(i,'expiry'));
+h+=_ccField(i,'expiry','Expiry (month)','month',ccExpNorm(cardVal(i,'expiry')));
 h+=_ccNum(i,'statement_day','Statement day',cardVal(i,'statement_day'));
 h+=_ccPeriodRule(i,cardVal(i,'period_rule'),cardVal(i,'statement_day'));
 h+=_ccOffset(i,'due_offset','Due offset (days after statement)',cardVal(i,'due_offset'));

@@ -241,6 +241,10 @@ var k=(/^\d{4}-\d{2}$/.test(_cbPerEff||''))?window.cardExtraKey(c.name,_cbPerEff
 var extra=parseFloat((D.cardbill_extra||{})[k])||0;
 var eff=auto+extra;
 var _cbPaidNow=(typeof cbPaidRec==='function')?cbPaidRec(c.name,y,m,_cbPer):null;
+// Nov 23 2026: snapshot amount still owed per card for LegacyMan (read-only consumer). Only for the CURRENT month view.
+try{var _t0=_cbToday();if(y===_t0.y&&m===_t0.m){_cbSnap=_cbSnap||{};_cbSnap[c.name]={due:Math.round(((_cbPaidNow&&_cbPaidNow.paid)?0:eff)*100)/100,eff:Math.round(eff*100)/100,
+  inst:_cbInstLeft(c),
+  paid:!!(_cbPaidNow&&_cbPaidNow.paid),period:_cbPerEff||'',deadline:(_cbStmtOcc0(data,c.name)||'')};}}catch(_e){}
 _cbDefaultOpenMap[c.name]=false;// v338: default collapsed (user Oct 26)
 var _cbIsOpen=(_cbOpen[c.name]===undefined)?_cbDefaultOpenMap[c.name]:_cbOpen[c.name];
 // v318b: show the ACTUAL statement occurrence due/deadline (the adapter already computes it as
@@ -331,7 +335,15 @@ h+='</div>';
 });
 h+='<div style="font-size:9px;color:var(--text3);margin-top:4px"><i class="fa-solid fa-info-circle" style="margin-right:3px"></i> Auto total = sum of everything charged to the card that posts in the selected month (monthly, yearly, installments, planned). Set a manual override to use a statement figure instead.</div>';
 el.innerHTML=h;
+// Nov 23 2026: persist snapshot (D.card_due) only when it changed -> goes to the Sheet with the normal sync
+try{if(_cbSnap){var _ns={at:new Date().toISOString().slice(0,10),cards:_cbSnap};var _o=D.card_due||{};
+  if(JSON.stringify(_o.cards||{})!==JSON.stringify(_ns.cards)||_o.at!==_ns.at){D.card_due=_ns;if(typeof saveD==='function')saveD();}}_cbSnap=null;}catch(_e){}
 }
+var _cbSnap=null;
+// remaining installment balance for a card: installments may store card NAME or card ID (e.g. 'c1')
+function _cbInstLeft(c){try{if(typeof ccCalcDebt!=='function')return 0;var cid=c.id||((D.cards||[]).find(function(x){return x.name===c.name;})||{}).id;
+  var a=ccCalcDebt(c.name).inst||0,b=(cid&&cid!==c.name)?(ccCalcDebt(cid).inst||0):0;return Math.round((a+b)*100)/100;}catch(e){return 0;}}
+function _cbStmtOcc0(data,name){var r='';try{((data[name]&&data[name].items)||[]).forEach(function(o){if(o&&o.kind==='Card Statement'&&o.deadline instanceof Date){var d=o.deadline;r=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}});}catch(e){}return r;}
 
 var _mExpanded={};
 // v347: keep the expanded detail grid inside the visible table area (table may scroll sideways) — like To-Do.
@@ -1263,7 +1275,7 @@ var sel=document.getElementById('inst-from-recurring');if(!sel)return;
 var items=[];
 D.yearly.forEach(function(y,yi){
 if(y.pay_mode==='installment'){
-items.push({idx:yi,name:y.name,type:y.type||'',amount:y.amount,month:y.month||1,day:y.billing_day||1,periods:y.inst_periods||1,card:y.card||''})}});
+items.push({idx:yi,name:y.name,type:y.type||'',amount:y.amount,month:y.month||1,day:y.billing_day||1,periods:y.inst_periods||1,card:y.card||'',done:(D.installments||[]).some(function(it){return String(it.name||'').trim().toLowerCase()===String(y.name||'').trim().toLowerCase();})})}});
 items.sort(function(a,b){
 var tc=a.type.localeCompare(b.type);if(tc!==0)return tc;
 if(a.month!==b.month)return a.month-b.month;
@@ -1274,7 +1286,8 @@ var lastType='';
 items.forEach(function(it){
 var pp=it.periods>0?Math.round(it.amount/it.periods*100)/100:it.amount;
 if(it.type!==lastType){if(lastType)h+='</optgroup>';h+='<optgroup label="'+esc(typeName(it.type))+'">';lastType=it.type}
-h+='<option value="'+it.idx+'">'+esc(it.name)+' ('+MO[it.month-1]+', '+it.periods+'x \u0e3f'+fmt(pp)+'/mo, total \u0e3f'+fmt(it.amount)+')</option>'});
+// Nov 23 2026: show day + mark items that already have a manual installment (disabled)
+h+='<option value="'+it.idx+'"'+(it.done?' disabled':'')+'>'+(it.done?'\u2713 ':'')+esc(it.name)+' ('+it.day+' '+MO[it.month-1]+', '+it.periods+'x \u0e3f'+fmt(pp)+'/mo, total \u0e3f'+fmt(it.amount)+')'+(it.done?' \u2014 \u0e40\u0e1e\u0e34\u0e48\u0e21\u0e41\u0e25\u0e49\u0e27':'')+'</option>'});
 if(lastType)h+='</optgroup>';
 sel.innerHTML=h}
 
@@ -1293,8 +1306,10 @@ own_by:y.own_by||'me',
 total:y.amount,
 per_period:y.inst_periods>0?Math.round(y.amount/y.inst_periods*100)/100:y.amount,
 periods:y.inst_periods||1,
-start_year:parseInt(D.profile.start_date.slice(0,4)),
+// Nov 23 2026: keep the yearly's day + start year (from 'Starts' date, else this/next occurrence of its month)
+start_year:(y.start_from&&/^\d{4}/.test(y.start_from))?parseInt(y.start_from.slice(0,4)):((y.month||1)>=(new Date().getMonth()+1)?new Date().getFullYear():new Date().getFullYear()+1),
 start_month:y.month||1,
+start_day:parseInt(y.billing_day,10)||1,billing_day:parseInt(y.billing_day,10)||1,
 status:'Active'});
 instSortState.col=null;
 saveAll();
@@ -1316,7 +1331,8 @@ function yMaterialize(i){
     var pn=parseInt(y.inst_periods,10)||1;
     if(!D.installments)D.installments=[];
     D.installments.push({ name:nm, type:y.type||'', card:y.card||'', own_by:y.own_by||'me',
-      total:(parseFloat(y.amount)||0)*pn, per_period:parseFloat(y.amount)||0, periods:pn,
+      // Nov 23 2026 FIX: yearly amount = TOTAL → per period = total / periods (was total × periods)
+      total:parseFloat(y.amount)||0, per_period:Math.round((parseFloat(y.amount)||0)/pn*100)/100, periods:pn,
       billing_day:parseInt(y.billing_day,10)||1, start_year:yr, start_month:mo,
       status:'Active', _fromYearly:nm });
     saveAll(); if(typeof renderInstallments==='function')try{renderInstallments()}catch(e){}
@@ -1341,6 +1357,7 @@ function yMaterialize(i){
 function setAutoInstHideBefore(autoIdx,val){
 readAll();
 var autoItems=[];D.yearly.forEach(function(y,yi){if(y.pay_mode==='installment')autoItems.push(yi)});
+var _mn1={};(D.installments||[]).forEach(function(it){if(it&&it.name)_mn1[String(it.name).trim().toLowerCase()]=1;});autoItems=autoItems.filter(function(yi){return !_mn1[String(D.yearly[yi].name||'').trim().toLowerCase()];}); // Nov 23 2026: same filter as the Installments list
 if(autoIdx<0||autoIdx>=autoItems.length)return;
 D.yearly[autoItems[autoIdx]].inst_hide_before=val;
 saveD();simulate();renderInst();if(typeof renderBillReminder==='function')try{renderBillReminder()}catch(e){}
@@ -1349,6 +1366,7 @@ function convertAutoInst(yearlyIdx){
 readAll();
 var autoItems=[];
 D.yearly.forEach(function(y,yi){if(y.pay_mode==='installment'){autoItems.push({yi:yi,y:y})}});
+var _mn2={};(D.installments||[]).forEach(function(it){if(it&&it.name)_mn2[String(it.name).trim().toLowerCase()]=1;});autoItems=autoItems.filter(function(o){return !_mn2[String(o.y.name||'').trim().toLowerCase()];}); // Nov 23 2026: same filter as the Installments list
 if(yearlyIdx<0||yearlyIdx>=autoItems.length)return;
 var item=autoItems[yearlyIdx];
 var y=item.y;

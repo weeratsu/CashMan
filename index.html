@@ -704,9 +704,9 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 </div><!-- /.main -->
 
 <script>try{window.__cmBootLM=(JSON.parse(localStorage.getItem('cashflow_v5')||'null')||{}).last_modified||'';}catch(e){window.__cmBootLM='';}</script>
-<script src="js/data.js?v=321"></script>
+<script src="js/data.js?v=322"></script>
 <script src="js/ui-confirm.js?v=2"></script>
-<script src="js/unified.js?v=9"></script>
+<script src="js/unified.js?v=10"></script>
 <script src="js/unified-adapter.js?v=19"></script>
 <script>window.CM_USE_UNIFIED=true;/* Step 2: Bill Reminder/Timeline/Calendar read the unified generator via billOccurrencesUnified. Set false to A/B against legacy. */</script>
 <!-- Google Sheet sync (local only): config-sheet.js is in .gitignore; if missing (e.g. GitHub Pages) CashMan uses localStorage only -->
@@ -718,23 +718,25 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-setup.js?v=276"></script>
 <script src="js/ui-holidays.js?v=5"></script>
 <script src="js/ui-balances.js?v=37"></script>
+<script src="js/ui-baltrend.js?v=6"></script>
 
 <script src="js/ui-payroll.js?v=259"></script>
 <script src="data/wht_income.js" onerror="window.WHT_INCOME=[]"></script>
 <script src="js/ui-otherincome.js?v=16"></script>
 <script src="js/ui-monthlyplan.js?v=23"></script>
-<script src="js/ui-bills.js?v=366"></script>
+<script src="js/ui-bills.js?v=369"></script>
 <script src="js/ui-recurtabs.js?v=1"></script>
+<script src="js/ui-billedit.js?v=4"></script>
 <script src="js/ui-paymode.js?v=1"></script>
-<script src="js/ui-creditcards.js?v=319"></script>
+<script src="js/ui-creditcards.js?v=320"></script>
 
-<script src="js/ui-timeline.js?v=256"></script>
-<script src="js/ui-dashboard.js?v=328"></script>
+<script src="js/ui-timeline.js?v=259"></script>
+<script src="js/ui-dashboard.js?v=331"></script>
 <script src="js/ui-partialpay.js?v=5"></script>
 <script src="js/ui-calview.js?v=10"></script>
 <script src="js/ui-leave.js?v=5"></script>
 <script src="js/ui-cardstatus.js?v=4"></script>
-<script src="js/ui-cbview.js?v=21"></script>
+<script src="js/ui-cbview.js?v=22"></script>
 <script src="js/help-data.js?v=254"></script>
 <script src="js/trx-io.js?v=269"></script>
 <script src="js/retirement-calc.js?v=254"></script>
@@ -748,6 +750,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-vehicles.js?v=7"></script>
 <script src="js/ui-vehmaint.js?v=1"></script>
 <script src="js/ui-setupnav.js?v=2"></script>
+<script src="js/ui-navgroup.js?v=2"></script>
 <!-- utility_log.js is REWRITTEN by the parser on every run. Load it with a per-load cache-bust
      timestamp (document.write keeps it synchronous & in-order, so ui-utilities.js / app.js below
      still see window.UTILITY_DATA) — otherwise the browser serves a stale cached copy and new
@@ -768,17 +771,19 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-cashback.js?v=7"></script>
 <script src="js/ui-cardsection.js?v=2"></script>
 <script src="js/ui-cardfunding.js?v=17"></script>
+<script src="js/ui-pocketsim.js?v=2"></script>
 <script src="js/ui-labels.js?v=2"></script>
 <script src="js/drive-view.js?v=2"></script>
 <script src="js/app.js?v=298"></script>
 <script src="../WRHub/shared/pull-refresh.js?v=2" onerror="var s=document.createElement('script');s.src='js/pull-refresh.js?v=2';document.body.appendChild(s);"></script>
 <script src="../WRHub/shared/table-fit.js?v=3" onerror="var s=document.createElement('script');s.src='js/table-fit.js?v=3';document.body.appendChild(s);"></script>
-<script src="js/table-search.js?v=3"></script>
+<script src="js/table-search.js?v=4"></script>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous" onerror="console.warn('CDN failed: xlsx.full.min.js')"></script>
 <script src="https://cdn.jsdelivr.net/npm/highcharts@12.1.2/highcharts.js" crossorigin="anonymous" onerror="console.warn('CDN failed: highcharts.js')"></script>
 <script src="https://cdn.jsdelivr.net/npm/highcharts@12.1.2/highcharts-more.js" crossorigin="anonymous" onerror="console.warn('CDN failed: highcharts-more.js')"></script>
 <script src="https://cdn.jsdelivr.net/npm/highcharts@12.1.2/modules/xrange.js" crossorigin="anonymous" onerror="console.warn('CDN failed: xrange.js')"></script>
+<script src="https://cdn.jsdelivr.net/npm/highcharts@12.1.2/modules/accessibility.js" crossorigin="anonymous" onerror="console.warn('CDN failed: accessibility.js')"></script>
 <script>
 (function(){function _draw(){if(typeof Highcharts==='undefined')return false;try{if(typeof renderDash==='function')renderDash();}catch(e){console.warn('renderDash:',e);}return true;}
 if(!_draw()){var _n=0,_t=setInterval(function(){_n++;if(_draw()||_n>40)clearInterval(_t);},150);}

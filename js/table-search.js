@@ -41,7 +41,9 @@
    return shown;
  }
  function eligible(tbl){
-   if(tbl.closest('#todos-content')) return false;
+   // Nov 23 2026: To-Do has its own search for tasks, but Completion History table gets the standard search box
+   if(tbl.closest('#todos-content')){ var c=tbl.closest('.card'),h=c&&c.querySelector('h2');
+     if(!(h&&/Completion History/.test(h.textContent))) return false; }
    if(tbl.closest('#acct-int-body')) return false;               // Interest page has its own filters                 // To-Do has its own search
    if(tbl.parentNode&&tbl.parentNode.closest&&tbl.parentNode.closest('td')) return false;   // nested table
    if(tbl.closest('#dashcal-pop,#util-doc-ov,#drive-view-ov,.modal')) return false;         // popups
