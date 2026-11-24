@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-05T11:34:47",
-  "bill_count": 79,
+  "generated_at": "2026-11-24T16:33:43",
+  "bill_count": 80,
   "bills": [
     {
       "utility": "electric",
@@ -1864,6 +1864,27 @@
       "paid_date": "2026-10-22",
       "receipt_file": "[Receipt] 2026-10-22 - 25691022_1236060343.pdf",
       "receipt_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\10 - October\\[Receipt] 2026-10-22 - 25691022_1236060343.pdf",
+      "paid": true
+    },
+    {
+      "utility": "water",
+      "ref": "308161",
+      "period": "2026-11",
+      "amount": 230.37,
+      "units": 22.0,
+      "meter_now": 2019.0,
+      "meter_prev": 1997.0,
+      "due_date": "2026-12-03",
+      "invoice_date": "2026-11-23",
+      "ca_no": "69219988",
+      "invoice_file": "[Invoice] 2026-11-23 - 25691123_0069219988_308161.pdf",
+      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\11 - November\\[Invoice] 2026-11-23 - 25691123_0069219988_308161.pdf",
+      "water_charge": 215.3,
+      "vat": 15.07,
+      "paid_amount": 230.37,
+      "paid_date": "2026-11-23",
+      "receipt_file": "[Receipt] 2026-11-23 - 25691123_1297829069.pdf",
+      "receipt_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\11 - November\\[Receipt] 2026-11-23 - 25691123_1297829069.pdf",
       "paid": true
     }
   ]
