@@ -9,7 +9,7 @@
     ['Money In & Out', ['bills', 'creditcards', '#mplan']],
     ['Wealth & Future', ['accounts', 'assets', 'retirement']],
     ['Life', ['vehicles', 'wishlist']],
-    ['Insights', ['timeline', 'analysis']],
+    ['Insights', ['timeline', 'periodview', 'analysis']],
     ['Tax & Income', ['paytax']],
     ['Configuration', ['setup', 'help']]
   ];
