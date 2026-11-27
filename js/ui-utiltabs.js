@@ -46,4 +46,13 @@
     });
   }
   setInterval(function () { try { apply(); thin(); } catch (e) { console.warn('utiltabs', e); } }, 500);
+  // Nov 27 2026: expanding a bill re-renders the whole page → charts flashed until the 500ms tick.
+  // Re-apply the tab right away on any DOM change (MutationObserver runs before the browser paints).
+  var _mo = null, _busy = false;
+  setInterval(function () {
+    var p = document.getElementById('bp-utilities'); if (!p || p._utMo) return; p._utMo = 1;
+    _mo = new MutationObserver(function () { if (_busy) return; _busy = true; try { apply(); } catch (e) { } _busy = false; });
+    _mo.observe(p, { childList: true, subtree: true });
+    apply();
+  }, 300);
 })();
