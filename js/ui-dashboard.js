@@ -298,7 +298,7 @@ var d=o.orig_due||o.due;if(!d)return;
 // Optional filter: hide ALL bills when the user unchecks "Bills".
 if(!_dashCalShowBills)return;
 // Optional filter: hide auto-pay bills when the user unchecks "Show auto".
-if(!_dashCalShowAuto&&o.auto_pay)return;
+if(!_dashCalShowAuto&&o.auto_pay&&!(typeof window.instNotStarted==='function'&&window.instNotStarted(o)))return; // Nov 28 2026: not-started installment is never hidden as "auto"
 var oy=d.getFullYear(),om=d.getMonth(),day=d.getDate();
 // Bucket into current / previous / next month (adjacent-month bills fill the faded edge cells).
 var bucket=null;

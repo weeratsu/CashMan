@@ -69,4 +69,11 @@
     });
   }
   setInterval(function () { try { hook(); relabel(); relabelGrid(); if (window._cbpRedraw) { window._cbpRedraw = 0; if (typeof renderDashCalendar === 'function') renderDashCalendar(); } } catch (e) { console.warn('calbillpill', e); } }, 250);
+  // v6 (Nov 28 2026): the cell restyle ran on a 250ms timer → right after each calendar redraw the cell showed
+  // its original (struck/faded) look for a moment, then changed = flicker. Apply it immediately on DOM change instead.
+  setInterval(function () {
+    var cal = document.getElementById('dash-calendar'); if (!cal || cal._cbpMo) return; cal._cbpMo = 1;
+    var busy = false;
+    new MutationObserver(function () { if (busy) return; busy = true; try { relabelGrid(); } catch (e) { } busy = false; }).observe(cal, { childList: true, subtree: true });
+  }, 300);
 })();

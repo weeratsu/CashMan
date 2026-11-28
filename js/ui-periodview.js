@@ -87,6 +87,7 @@
           var tg = tName(e.type), col = 'T|' + tg + '|' + nd(e);
           groups[tg] = groups[tg] || {}; groups[tg][col] = nd(e);
           (p.grey[col] = p.grey[col] || []).push({ d: en.date, a: a, desc: e.desc, card: e.card });
+          (p.cch = p.cch || {}); (p.cch[e.card || ''] = p.cch[e.card || ''] || []).push({ d: en.date, a: a, desc: e.desc + (/\(\d+\/\d+\)/.test(e.info || '') && !/\(\d+\/\d+\)/.test(e.desc || '') ? ' ' + (/\(\d+\/\d+\)/.exec(e.info)[0]) : ''), info: tName(e.type) + (/\(\d+\/\d+\)/.test(e.info || '') ? ' · ผ่อน' : '') + (/FINAL|✅/.test(e.info || '') ? ' ✅ งวดสุดท้าย' : '') });
           return;
         }
         // Nov 27 2026: balance starts from TODAY (Sim balance already reflects the past) → items before today never counted.
@@ -288,9 +289,14 @@
     var col = decodeURIComponent(colEnc), p = PERIODS.find(function (x) { return x.key === pk; }); if (!p) return;
     var L = col === 'INC' ? p.incItems : (p.items[col] || []), grey = !L.length && p.grey[col];
     if (grey) L = grey;
-    var tot = L.reduce(function (s, x) { return s + Math.abs(x.a); }, 0);
-    var rows = L.slice().sort(function (a, b) { return a.d - b.d; }).map(function (x) {
-      return '<tr><td style="font-size:11px;white-space:nowrap">' + dmy(x.d) + '</td><td style="font-size:11px">' + E(x.desc) + (x.info ? ' <span style="font-size:9px;color:var(--text3)">' + E(x.info) + '</span>' : '') + '</td><td style="text-align:right;font-family:var(--mono);font-size:11px">฿' + F(Math.abs(x.a)) + (x.wid ? ' <a href="#" title="แก้แผนถอน" style="color:var(--text3);margin-left:6px" onclick="document.getElementById(\'pv-ov\').remove();pvWd(\'' + x.wid + '\');return false"><i class="fa-solid fa-pen"></i></a>' : '') + '</td></tr>'; }).join('');
+    // Nov 28 2026: card statement → also list the charges inside it (items charged to that card in this period)
+    if (col.indexOf('C|') === 0 && !grey) { var cc = (p.cch || {})[col.slice(2)] || [];
+      if (cc.length) { var sumc = cc.reduce(function (t, x) { return t - x.a; }, 0), st0 = L.reduce(function (t, x) { return t + Math.abs(x.a); }, 0);
+        L = L.map(function (x) { return Object.assign({}, x, { _hd: 1 }); }).concat(cc.map(function (x) { return Object.assign({}, x, { _ch: 1 }); }));
+        if (st0 - sumc > 0.005) L.push({ d: L[0].d, a: -(st0 - sumc), desc: 'ส่วนที่เหลือ (รายการอื่นใน statement)', info: '', _ch: 1 }); } }
+    var tot = L.filter(function (x) { return !x._ch; }).reduce(function (s, x) { return s + Math.abs(x.a); }, 0);
+    var rows = L.slice().sort(function (a, b) { return (a._ch ? 1 : 0) - (b._ch ? 1 : 0) || a.d - b.d; }).map(function (x) {
+      return '<tr' + (x._ch ? ' style="color:var(--text2)"' : (x._hd ? ' style="font-weight:700"' : '')) + '><td style="font-size:11px;white-space:nowrap">' + dmy(x.d) + '</td><td style="font-size:11px' + (x._ch ? ';padding-left:18px' : '') + '">' + (x._ch ? '↳ ' : '') + E(x.desc) + (x.info ? ' <span style="font-size:9px;color:var(--text3)">' + E(x.info) + '</span>' : '') + '</td><td style="text-align:right;font-family:var(--mono);font-size:11px">฿' + F(Math.abs(x.a)) + (x.wid ? ' <a href="#" title="แก้แผนถอน" style="color:var(--text3);margin-left:6px" onclick="document.getElementById(\'pv-ov\').remove();pvWd(\'' + x.wid + '\');return false"><i class="fa-solid fa-pen"></i></a>' : '') + '</td></tr>'; }).join('');
     pop('<h3 style="margin:0 0 4px;font-size:14px"><i class="fa-solid fa-list"></i> ' + E(col === 'INC' ? 'รายรับ' : (L[0] && L[0].desc) || 'รายการ') + '</h3><div style="font-size:10px;color:var(--text3);margin-bottom:8px">งวด ' + dmy(p.from) + ' – ' + dmy(p.to) + (grey ? ' · รูดบัตร ' + E(cName(L[0].card)) + ' (ไม่นับซ้ำ)' : '') + '</div>',
       '<table class="tbl" style="width:100%"><tbody>' + rows + '</tbody><tfoot><tr style="font-weight:700"><td colspan="2">รวม</td><td style="text-align:right;font-family:var(--mono)">฿' + F(tot) + '</td></tr></tfoot></table>');
   };

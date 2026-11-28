@@ -286,7 +286,7 @@ amtCell='<span style="font-family:var(--mono);font-size:10px;font-weight:600">\u
 // Show editable input pre-filled from selections, user can override
 var selTotal=0;var _eid=e.id||'';D.yearly.forEach(function(y){if(y.type==='Insurance'&&D.tax_ins_selections[_eid+'::'+y.name]===true)selTotal+=y.amount});
 var insAmt=e.amount||0;
-amtCell='<input class="inp inp-num" type="text" value="'+fmt(insAmt)+'" style="width:80px;padding:2px 4px;font-size:10px" data-ti="'+i+'" data-f="amount" onfocus="var v=parseFloat(this.value.replace(/,/g,\\x27\\x27));this.value=v||\\x27\\x27;" onblur="this.value=(parseFloat(this.value.replace(/,/g,\\x27\\x27))||0).toLocaleString(\\x27en-US\\x27,{minimumFractionDigits:2,maximumFractionDigits:2})">'+
+amtCell='<input class="inp inp-num" type="text" value="'+fmt(insAmt)+'" style="width:80px;padding:2px 4px;font-size:10px" data-ti="'+i+'" data-f="amount" onfocus="var v=parseFloat(this.value.replace(/,/g,\x27\x27));this.value=v||\x27\x27;" onblur="this.value=(parseFloat(this.value.replace(/,/g,\x27\x27))||0).toLocaleString(\x27en-US\x27,{minimumFractionDigits:2,maximumFractionDigits:2})">'+
 (selTotal>0?' <span style="font-size:8px;color:var(--text3)">selected: \u0e3f'+fmt(selTotal)+'</span>':'')
 }else if(vld.type==='per_unit'){
 var units=e.units||0;var uA=vld.unit_amt||0;
@@ -431,9 +431,10 @@ var totalGross=0,totalDeduct=0,totalNet=0;
 for(var m=1;m<=_maxMo;m++){var p=computePayroll(m);totalGross+=p.gross;totalDeduct+=p.deduct;totalNet+=p.net}
 
 var _annualTax=calcTax(info.taxable).total;
-var kpiHtml='<div class="kpi"><div class="kpi-label">Annual Gross</div><div class="kpi-val">\u0e3f'+fmt(totalGross)+'</div>'+(_maxMo<12?'<div class="kpi-note">'+_maxMo+' months (to separation)</div>':'')+'</div>'+
-'<div class="kpi"><div class="kpi-label">Deductions</div><div class="kpi-val text-error">\u0e3f'+fmt(totalDeduct)+'</div></div>'+
-'<div class="kpi"><div class="kpi-label">Net Pay</div><div class="kpi-val text-primary">\u0e3f'+fmt(totalNet)+'</div></div>'+
+var _mo=_maxMo||12; // Nov 28 2026: monthly averages under each annual figure
+var kpiHtml='<div class="kpi"><div class="kpi-label">Annual Gross</div><div class="kpi-val">\u0e3f'+fmt(totalGross)+'</div><div class="kpi-note">เฉลี่ย \u0e3f'+fmt(totalGross/_mo)+'/เดือน'+(_maxMo<12?' · '+_maxMo+' months (to separation)':'')+'</div></div>'+
+'<div class="kpi"><div class="kpi-label">Deductions</div><div class="kpi-val text-error">\u0e3f'+fmt(totalDeduct)+'</div><div class="kpi-note">เฉลี่ย \u0e3f'+fmt(totalDeduct/_mo)+'/เดือน</div></div>'+
+'<div class="kpi"><div class="kpi-label">Net Pay</div><div class="kpi-val text-primary">\u0e3f'+fmt(totalNet)+'</div><div class="kpi-note">เฉลี่ย \u0e3f'+fmt(totalNet/_mo)+'/เดือน</div></div>'+
 '<div class="kpi"><div class="kpi-label">Tax Exemptions</div><div class="kpi-val text-success">-\u0e3f'+fmt(info.exemptions)+'</div><div class="kpi-note">From Tax Exemptions tab</div></div>'+
 '<div class="kpi"><div class="kpi-label">Taxable Income</div><div class="kpi-val text-warning">\u0e3f'+fmt(info.taxable)+'</div><div class="kpi-note">Gross - Exemptions</div></div>'+
 '<div class="kpi"><div class="kpi-label">Annual Tax</div><div class="kpi-val text-error">\u0e3f'+fmt(_annualTax)+'</div><div class="kpi-note">'+(_annualTax>0?((_annualTax/totalGross*100).toFixed(1))+'% effective':'No tax')+'</div></div>';
@@ -490,6 +491,14 @@ rows+='<tr style="font-weight:700;background:var(--bg3)"><td>TOTAL'+(_maxMo<12?'
 '<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--primary)">\u0e3f'+fmt(totalNet)+'</td>'+
 '<td></td>'+
 '<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--error)">\u0e3f'+fmt(calcTax(info.taxable).total)+'</td>'+
+'<td></td></tr>';
+// Nov 28 2026: average per month row
+rows+='<tr style="background:var(--bg3);color:var(--text2)"><td>เฉลี่ย/เดือน</td>'+
+'<td class="r" style="font-family:var(--mono);font-size:10px">\u0e3f'+fmt(totalGross/_mo)+'</td>'+
+'<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--error)">\u0e3f'+fmt(totalDeduct/_mo)+'</td>'+
+'<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--primary)">\u0e3f'+fmt(totalNet/_mo)+'</td>'+
+'<td></td>'+
+'<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--error)">\u0e3f'+fmt(calcTax(info.taxable).total/_mo)+'</td>'+
 '<td></td></tr>';
 
 // Tax summary rows

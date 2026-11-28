@@ -1496,37 +1496,70 @@ document.getElementById('recurring-kpis').innerHTML=
 
 var groupBy=(document.getElementById('summary-group')||{}).value||'type';
 
-// ===== Group by Month view =====
+// ===== Group by Month view (v2 Nov 28 2026): one filter bar (frequency + category pills) + compact table
+//   rows = months (bar = share of the highest month) · click a month → category rows (bar) · click a category → items
 if(groupBy==='month'){
-var mh='';
-for(var _mo=0;_mo<12;_mo++){
-var monthItems=[];
-// Monthly items occur every month (respect end_date if set)
-D.monthly.forEach(function(m){
-if(m.status&&m.status!=='Active')return;
-monthItems.push({name:m.name,type:m.type,card:m.card,amount:m.amount,freq:'Monthly',direction:m.direction||'expense'})});
-// Yearly items only in their month
-D.yearly.forEach(function(y){
-if(y.status&&y.status!=='Active')return;
-if((y.month-1)===_mo)monthItems.push({name:y.name,type:y.type,card:y.card,amount:y.amount,freq:'Yearly',direction:y.direction||'expense'})});
-var moExp=monthItems.filter(function(it){return it.direction!=='income'}).reduce(function(s,it){return s+it.amount},0);
-var moInc=monthItems.filter(function(it){return it.direction==='income'}).reduce(function(s,it){return s+it.amount},0);
-var moNet=moExp-moInc;
-var isOpen=_mo===new Date().getMonth();
-mh+='<div class="acc-header'+(isOpen?'':'')+'" onclick="this.querySelector(\'.arr\').classList.toggle(\'open\');this.nextElementSibling.classList.toggle(\'open\')">'+
-'<span class="arr'+(isOpen?' open':'')+'">\u25b6</span><span style="flex:1;font-weight:600;font-size:12px">'+MO[_mo]+'</span>'+
-'<span style="font-size:10px;color:var(--text3)">'+monthItems.length+' items</span>'+
-(moInc>0?'<span style="font-size:9px;color:var(--success);margin-right:8px">+\u0e3f'+fmt(moInc)+'</span>':'')+
-'<span style="font-family:var(--mono);font-size:11px;font-weight:600;min-width:90px;text-align:right;color:var(--error)">\u0e3f'+fmt(moExp)+'</span></div>'+
-'<div class="acc-body'+(isOpen?' open':'')+'">';
-monthItems.sort(function(a,b){return b.amount-a.amount}).forEach(function(it){
-var dirBadge=it.direction==='income'?'<span style="font-size:8px;padding:1px 4px;border-radius:6px;background:var(--success);color:#fff;margin-right:4px">Income</span>':'';
-mh+='<div class="day-row" style="padding-left:32px">'+dirBadge+'<span class="day-name" style="font-size:11px">'+esc(it.name)+'</span>'+
-'<span style="font-size:9px;color:var(--text3);margin:0 6px">'+esc(it.freq)+'</span>'+
-'<span style="font-size:9px;color:var(--text3);margin-right:6px">'+esc(typeName(it.type)||'')+'</span>'+
-'<span class="day-bal" style="font-size:10px;min-width:80px;color:'+(it.direction==='income'?'var(--success)':'')+'">\u0e3f'+fmt(it.amount)+'</span></div>'});
-if(!monthItems.length)mh+='<div class="day-row" style="padding-left:32px;color:var(--text3);font-size:10px">No recurring items</div>';
-mh+='</div>'}
+var _fq=window._rsFreq||'both',_cat=window._rsCat||'';
+window._rsOpen=window._rsOpen||{};var OP=window._rsOpen;
+var _okF=function(f){return _fq==='both'||(_fq==='monthly'&&f==='Monthly')||(_fq==='yearly'&&f==='Yearly');};
+var _pill=function(on,txt,js){return '<button onclick="'+js+'" style="font-size:11px;padding:3px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid '+(on?'var(--primary)':'var(--border)')+';background:'+(on?'color-mix(in srgb,var(--primary) 14%,transparent)':'transparent')+';color:'+(on?'var(--primary)':'var(--text)')+';font-weight:'+(on?700:500)+'">'+txt+'</button>';};
+// all items (for category list), then filtered
+var ALL=[];D.monthly.forEach(function(m){if(m.status&&m.status!=='Active')return;ALL.push({name:m.name,type:m.type,amount:m.amount,freq:'Monthly',month:0,direction:m.direction||'expense'})});
+D.yearly.forEach(function(y){if(y.status&&y.status!=='Active')return;ALL.push({name:y.name,type:y.type,amount:y.amount,freq:'Yearly',month:y.month,direction:y.direction||'expense'})});
+var cats={};ALL.forEach(function(it){if(_okF(it.freq))cats[it.type||'']=1;});
+if(_cat&&!cats[_cat]){_cat='';window._rsCat='';}
+var catKeys=Object.keys(cats).sort(function(a,b){return (typeName(a)||'').localeCompare(typeName(b)||'');});
+var mh='<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:4px 0 10px;display:flex;flex-direction:column;gap:6px">'+
+ '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">ความถี่</span>'+
+ [['both','ทั้งสอง'],['monthly','Monthly'],['yearly','Yearly']].map(function(x){return _pill(_fq===x[0],x[1],"window._rsFreq='"+x[0]+"';renderRecurringSummary()");}).join('')+'</div>'+
+ '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">หมวด</span>'+
+ _pill(!_cat,'ทั้งหมด',"window._rsCat='';renderRecurringSummary()")+
+ catKeys.map(function(k){return _pill(_cat===k,(typeof typeIcon==='function'?typeIcon(k)+' ':'')+esc(typeName(k)||'(ไม่มีหมวด)'),"window._rsCat='"+String(k).replace(/'/g,"\\'")+"';renderRecurringSummary()");}).join('')+'</div></div>';
+var ok=function(it){return _okF(it.freq)&&(!_cat||(it.type||'')===_cat);};
+var _months=[],_sumExp=0,_sumInc=0;
+for(var _mo=0;_mo<12;_mo++){var its=ALL.filter(function(it){return ok(it)&&(it.freq==='Monthly'||(it.month-1)===_mo);});
+ var e=its.filter(function(i){return i.direction!=='income'}).reduce(function(t,i){return t+i.amount},0),n=its.filter(function(i){return i.direction==='income'}).reduce(function(t,i){return t+i.amount},0);
+ _sumExp+=e;_sumInc+=n;_months.push({mo:_mo,items:its,exp:e,inc:n});}
+var _mx=Math.max.apply(null,_months.map(function(m){return m.exp;})),_mn=Math.min.apply(null,_months.map(function(m){return m.exp;}));
+var _lbl=(_fq==='both'?'Monthly + Yearly':_fq==='monthly'?'Monthly':'Yearly')+(_cat?' · '+esc(typeName(_cat)||''):'');
+// Nov 28 2026: separate cards for income / expense / net (only the ones that have data)
+var _k=function(l,v,cls,note){return '<div class="kpi" style="min-width:170px"><div class="kpi-label">'+l+'</div><div class="kpi-val '+cls+'">'+v+'</div>'+(note?'<div class="kpi-note">'+note+'</div>':'')+'</div>';};
+mh+='<div style="font-size:10px;color:var(--text3);margin-bottom:4px">'+_lbl+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
+ (_sumInc>0?_k('รายรับเฉลี่ย/เดือน','+฿'+fmt(_sumInc/12),'text-success','รวมทั้งปี ฿'+fmt(_sumInc)):'')+
+ (_sumExp>0||!_sumInc?_k('รายจ่ายเฉลี่ย/เดือน','฿'+fmt(_sumExp/12),'text-error','รวมทั้งปี ฿'+fmt(_sumExp)):'')+
+ (_sumInc>0&&_sumExp>0?_k('สุทธิ/เดือน','฿'+fmt((_sumExp-_sumInc)/12),'text-primary','จ่าย − รับ'):'')+
+ (_mx>_mn?'<div class="kpi" style="min-width:160px"><div class="kpi-label">เดือนสูงสุด</div><div class="kpi-val text-error">฿'+fmt(_mx)+'</div><div class="kpi-note">'+_months.filter(function(m){return m.exp===_mx}).map(function(m){return MO[m.mo]}).join(', ')+'</div></div>':'')+'</div>';
+var BAR=function(v,max,col){var w=max>0?Math.round(v/max*100):0;return '<div style="height:6px;border-radius:3px;background:var(--bg3);overflow:hidden;min-width:80px"><div style="width:'+w+'%;height:100%;background:'+col+'"></div></div>';};
+var TD='padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px';
+mh+='<table style="width:100%;border-collapse:collapse"><thead><tr style="font-size:10px;color:var(--text3);text-align:left">'+
+ '<th style="'+TD+'">เดือน</th><th style="'+TD+';text-align:right">รายการ</th><th style="'+TD+';text-align:right">รับ</th><th style="'+TD+';text-align:right">จ่าย</th><th style="'+TD+';width:28%"></th></tr></thead><tbody>';
+var nowM=new Date().getMonth();
+_months.forEach(function(M){var k='m'+M.mo,open=OP[k]!==undefined?OP[k]:(M.mo===nowM),hi=_mx>_mn&&M.exp===_mx;
+ mh+='<tr style="cursor:pointer;'+(M.mo===nowM?'background:color-mix(in srgb,var(--primary) 6%,transparent);':'')+'" onclick="window._rsOpen[\''+k+'\']='+(!open)+';renderRecurringSummary()">'+
+  '<td style="'+TD+';font-weight:600"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(open?'▼':'▶')+'</span>'+MO[M.mo]+(M.mo===nowM?' <span style="font-size:8px;padding:1px 6px;border-radius:999px;background:var(--primary);color:#fff">เดือนนี้</span>':'')+'</td>'+
+  '<td style="'+TD+';text-align:right;color:var(--text3)">'+M.items.length+'</td>'+
+  '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(M.inc?'+฿'+fmt(M.inc):'–')+'</td>'+
+  '<td style="'+TD+';text-align:right;font-family:var(--mono);font-weight:700;color:'+(hi?'var(--error)':'inherit')+'">฿'+fmt(M.exp)+'</td>'+
+  '<td style="'+TD+'">'+BAR(M.exp,_mx,hi?'var(--error)':'var(--primary)')+'</td></tr>';
+ if(!open)return;
+ var cg={};M.items.forEach(function(it){var t=it.type||'';(cg[t]=cg[t]||{items:[],exp:0,inc:0}).items.push(it);if(it.direction==='income')cg[t].inc+=it.amount;else cg[t].exp+=it.amount;});
+ var cmax=Math.max.apply(null,Object.keys(cg).map(function(t){return cg[t].exp;}).concat([0]));
+ Object.keys(cg).sort(function(a,b){return cg[b].exp-cg[a].exp||cg[b].inc-cg[a].inc;}).forEach(function(t){var g=cg[t],ck=k+'|'+t,co=!!OP[ck];
+  mh+='<tr style="cursor:pointer;background:var(--bg3,rgba(0,0,0,.02))" onclick="window._rsOpen[\''+ck.replace(/'/g,"\\'")+'\']='+(!co)+';renderRecurringSummary()">'+
+   '<td style="'+TD+';padding-left:28px"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(co?'▼':'▶')+'</span>'+(typeof typeIcon==='function'?typeIcon(t)+' ':'')+esc(typeName(t)||'(ไม่มีหมวด)')+'</td>'+
+   '<td style="'+TD+';text-align:right;color:var(--text3)">'+g.items.length+'</td>'+
+   '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(g.inc?'+฿'+fmt(g.inc):'–')+'</td>'+
+   '<td style="'+TD+';text-align:right;font-family:var(--mono)">'+(g.exp?'฿'+fmt(g.exp):'–')+'</td>'+
+   '<td style="'+TD+'">'+BAR(g.exp,cmax,'var(--text3)')+'</td></tr>';
+  if(!co)return;
+  g.items.sort(function(a,b){return b.amount-a.amount}).forEach(function(it){var inc=it.direction==='income';
+   mh+='<tr><td style="'+TD+';padding-left:52px;color:var(--text2)">'+esc(it.name)+' <span style="font-size:9px;color:var(--text3)">'+esc(it.freq)+'</span></td><td style="'+TD+'"></td>'+
+    '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(inc?'+฿'+fmt(it.amount):'')+'</td>'+
+    '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--text2)">'+(inc?'':'฿'+fmt(it.amount))+'</td><td style="'+TD+'"></td></tr>';});
+ });
+ if(!M.items.length)mh+='<tr><td colspan="5" style="'+TD+';padding-left:28px;color:var(--text3)">ไม่มีรายการ</td></tr>';
+});
+mh+='</tbody></table>';
 document.getElementById('recurring-groups').innerHTML=mh;
 return}
 
