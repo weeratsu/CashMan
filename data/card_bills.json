@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-26T18:11:18",
+ "generated_at": "2026-11-28T11:19:42",
  "bills": [
   {
    "card": "BAY AIA Visa Platinum",
@@ -50,6 +50,37 @@
    "points_date": "2026-10-25",
    "source_file": "BAY AIA Visa Platinum_2026-10.pdf",
    "file": "G:\\My Drive\\Documents\\Bills\\Credit Card Statements\\BAY AIA Visa Platinum\\2026\\BAY AIA Visa Platinum_2026-10.pdf",
+   "payments": [],
+   "paid_total": 0.0,
+   "unmatched_payments": [
+    {
+     "amount": 667.0,
+     "paid_at": "2026-06-29T10:25:09",
+     "ref": "KS0000000664199789"
+    }
+   ],
+   "paid_date": null,
+   "paid_full": true,
+   "remaining": 0.0
+  },
+  {
+   "card": "BAY AIA Visa Platinum",
+   "card_id": "c2",
+   "last4": "3243",
+   "period": "2026-11",
+   "stmt_date": "2026-11-25",
+   "due_date": null,
+   "amount_due": 0.0,
+   "min_due": 0.0,
+   "txn_total": null,
+   "installment_total": null,
+   "adjustment_total": null,
+   "total_payments": 0.0,
+   "prev_balance": 0.0,
+   "points_balance": 375,
+   "points_date": "2026-11-25",
+   "source_file": "e-Statement-450578XXXXXX3243_2026-11-27.pdf",
+   "file": "G:\\My Drive\\Documents\\Bills\\Credit Card Statements\\BAY AIA Visa Platinum\\2026\\BAY AIA Visa Platinum_2026-11.pdf",
    "payments": [],
    "paid_total": 0.0,
    "unmatched_payments": [
