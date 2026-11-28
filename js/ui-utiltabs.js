@@ -36,13 +36,17 @@
     if (!window.Highcharts || !Highcharts.charts) return;
     var p = document.getElementById('bp-utilities'); if (!p) return;
     Highcharts.charts.forEach(function (ch) {
-      if (!ch || !ch.renderTo || !p.contains(ch.renderTo) || ch._thin) return; ch._thin = 1;
-      ch.series.forEach(function (s) {
+      if (!ch || !ch.renderTo || !p.contains(ch.renderTo) || ch._thin) return;
+      // Nov 28 2026 FIX: updating a chart that is hidden / mid-redraw crashed Highcharts ('stacks', 'enabled')
+      // and broke other charts (calendar page). Only touch charts that are visible and fully built.
+      if (!ch.renderTo.isConnected || ch.renderTo.offsetParent === null || !ch.series || !ch.hasRendered) return;
+      ch._thin = 1;
+      try { ch.series.forEach(function (s) {
         if (s.type === 'arearange' || s.type === 'areasplinerange' || s.type === 'column') return;
         var dash = s.options.dashStyle && s.options.dashStyle !== 'Solid';
         s.update({ lineWidth: dash ? 1 : 1.5, marker: { radius: 2.5 }, states: { hover: { lineWidth: dash ? 1.5 : 2 } } }, false);
       });
-      ch.redraw(false);
+      ch.redraw(false); } catch (e) { }
     });
   }
   setInterval(function () { try { apply(); thin(); } catch (e) { console.warn('utiltabs', e); } }, 500);
