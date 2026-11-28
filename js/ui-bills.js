@@ -1559,6 +1559,11 @@ _months.forEach(function(M){var k='m'+M.mo,open=OP[k]!==undefined?OP[k]:(M.mo===
  });
  if(!M.items.length)mh+='<tr><td colspan="5" style="'+TD+';padding-left:28px;color:var(--text3)">ไม่มีรายการ</td></tr>';
 });
+// Nov 28 2026: TOTAL row (whole year) at the bottom of the month table
+mh+='<tr style="font-weight:700;background:var(--bg3)"><td style="'+TD+'">TOTAL</td>'+
+ '<td style="'+TD+';text-align:right;color:var(--text3)">'+_months.reduce(function(t,M){return t+M.items.length;},0)+'</td>'+
+ '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(_sumInc?'+฿'+fmt(_sumInc):'–')+'</td>'+
+ '<td style="'+TD+';text-align:right;font-family:var(--mono)">฿'+fmt(_sumExp)+'</td><td style="'+TD+'"></td></tr>';
 mh+='</tbody></table>';
 document.getElementById('recurring-groups').innerHTML=mh;
 return}

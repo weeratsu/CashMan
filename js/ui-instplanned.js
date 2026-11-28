@@ -24,12 +24,12 @@
       if (!y || y.pay_mode !== 'installment' || (y.status && y.status !== 'Active') || y.direction === 'income') return;
       if (man[key(y.name)]) return; var d = occ(y); if (!d) return;
       var n = +y.inst_periods || 1, tot = +y.amount || 0;
-      out.push({ src: 'Y', idx: yi, name: y.name, card: y.card, periods: n, total: tot, per: Math.round(tot / n * 100) / 100, due: d });
+      out.push({ src: 'Y', idx: yi, name: y.name, card: y.card, type: y.type || '', periods: n, total: tot, per: Math.round(tot / n * 100) / 100, due: d });
     });
     (D.installments || []).forEach(function (x, i) {
       if (!x || x.status !== 'Planned') return;
       var d = new Date(+x.start_year || today().getFullYear(), (+x.start_month || 1) - 1, +x.start_day || +x.billing_day || 1);
-      out.push({ src: 'I', idx: i, name: x.name, card: x.card, periods: +x.periods || 1, total: +x.total || (+x.per_period * (+x.periods || 1)), per: +x.per_period || 0, due: d });
+      out.push({ src: 'I', idx: i, name: x.name, card: x.card, type: x.type || '', periods: +x.periods || 1, total: +x.total || (+x.per_period * (+x.periods || 1)), per: +x.per_period || 0, due: d });
     });
     return out.sort(function (a, b) { return a.due - b.due; });
   }
@@ -59,17 +59,36 @@
     if (tb._ipSig === sig && have.length === P.length) return;
     have.forEach(function (x) { x.remove(); }); tb._ipSig = sig;
     var cols = (tbl.tHead && tbl.tHead.rows[0] && tbl.tHead.rows[0].cells.length) || 8, t0 = today();
-    P.slice().reverse().forEach(function (o) {
+    // Nov 28 2026 (user): place each row by its due date among the bills (not pinned on top)
+    var hc = (tbl.tHead && tbl.tHead.rows[0]) ? [].slice.call(tbl.tHead.rows[0].cells) : [], di = -1;
+    hc.forEach(function (c, k) { if (/^\s*due\s*[\u25b2\u25bc]?\s*$/i.test(c.textContent)) di = k; });
+    function rowDue(tr) { var c = di >= 0 ? tr.cells[di] : null, m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(c ? c.textContent : tr.textContent);
+      return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+    P.forEach(function (o) {
       var dd = Math.round((o.due - t0) / 864e5), st = dd < 0 ? '<span style="color:var(--error);font-weight:700">⚠ Overdue ' + (-dd) + ' วัน</span>' : dd === 0 ? '<span style="color:var(--error);font-weight:700">📌 วันนี้</span>' : '<span style="color:#b45309">อีก ' + dd + ' วัน</span>';
       var tr = document.createElement('tr'); tr.className = 'ip-row';
       tr.style.cssText = 'background:rgba(245,158,11,.10);box-shadow:inset 3px 0 0 #d97706';
-      tr.innerHTML = '<td colspan="' + cols + '" style="padding:7px 10px"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-        '<span style="font-size:12px">⏳ <b>' + E(o.name) + '</b> <span style="font-size:10px;color:#b45309">ยังไม่ได้จ่าย / เริ่มผ่อน</span></span>' +
-        '<span style="font-size:10px;color:var(--text3)">จ่ายด้วย ' + E(cn(o.card)) + ' · แล้วผ่อน ' + o.periods + ' งวด × ฿' + F(o.per) + '</span>' +
-        '<span style="flex:1"></span><span style="font-family:var(--mono);font-weight:700;font-size:12px">฿' + F(o.total) + '</span>' +
-        '<span style="font-size:10px;min-width:90px;text-align:right">' + dmy(o.due) + '<br>' + st + '</span>' +
-        '<button class="btn btn-primary" style="font-size:10px;padding:3px 10px" onclick="instStart(\'' + o.src + '\',' + o.idx + ')"><i class="fa-solid fa-check"></i> จ่ายแล้ว → เริ่มผ่อน</button></div></td>';
-      tb.insertBefore(tr, tb.firstChild);
+      // Nov 28 2026 (user): real cells aligned to the table columns (incl. Category) so it lines up and the category filter works
+      tr.setAttribute('data-bkey', 'ip|' + o.src + '|' + o.idx);   // own group for the category filter (not a child of the row above)
+      var cat = ''; try { cat = (typeof typeName === 'function' && typeName(o.type)) || o.type || ''; } catch (e) { cat = o.type || ''; }
+      var H = hc.map(function (c) { return (c.textContent || '').replace(/[\u25b2\u25bc]/g, '').trim().toLowerCase(); });
+      tr.innerHTML = H.map(function (h, k) {
+        var S = 'padding:7px 8px;vertical-align:middle';
+        if (k === 0 && !h) return '<td style="' + S + '"></td>';
+        if (/^bill/.test(h)) return '<td style="' + S + '"><span style="font-size:12px">⏳ <b>' + E(o.name) + '</b></span><div style="font-size:10px;color:#b45309">ยังไม่ได้จ่าย / เริ่มผ่อน · ผ่อน ' + o.periods + ' งวด × ฿' + F(o.per) + '</div></td>';
+        if (/categ|type/.test(h)) return '<td style="' + S + '">' + E(cat) + '</td>';
+        if (/pay/.test(h)) return '<td style="' + S + ';font-size:10px;color:var(--text3)">' + E(cn(o.card)) + '</td>';
+        if (/amount/.test(h)) return '<td style="' + S + ';text-align:right;font-family:var(--mono);font-weight:700">฿' + F(o.total) + '</td>';
+        if (/^due/.test(h)) return '<td style="' + S + ';font-size:11px">' + dmy(o.due) + '</td>';
+        if (/deadline/.test(h)) return '<td style="' + S + '">—</td>';
+        if (/status/.test(h)) return '<td style="' + S + ';font-size:10px">' + st + '<div><button class="btn btn-primary" style="font-size:9px;padding:2px 8px;margin-top:3px" onclick="instStart(\'' + o.src + '\',' + o.idx + ')"><i class="fa-solid fa-check"></i> จ่ายแล้ว → เริ่มผ่อน</button></div></td>';
+        return '<td style="' + S + '"></td>';
+      }).join('');
+      if (!H.length) tr.innerHTML = '<td colspan="' + cols + '">⏳ ' + E(o.name) + ' ฿' + F(o.total) + ' ' + dmy(o.due) + '</td>';
+      // first bill row whose due date is later than this one → insert before it (statement child rows stay with their parent)
+      var before = null, rows = [].slice.call(tb.rows).filter(function (x) { return x.hasAttribute('data-bkey') && !x.classList.contains('ip-row'); });
+      for (var q = 0; q < rows.length; q++) { var rd = rowDue(rows[q]); if (rd && rd > o.due) { before = rows[q]; break; } }
+      if (before) tb.insertBefore(tr, before); else tb.appendChild(tr);
     });
   }
   var _st = document.createElement('style'); _st.textContent = 'tr.ip-hide{display:none!important}'; document.head.appendChild(_st);
