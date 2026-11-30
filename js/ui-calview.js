@@ -124,7 +124,7 @@ function hook(){
     }}catch(e){}
     try{r=orig.apply(this,arguments);}finally{if(bak)D.todos=bak;if(bakL)D.todo_log=bakL;}
     apply();return r;};w._cv=true;
-  try{window.renderDashCalendar=w;}catch(e){}
+  window.renderDashCalendar=w;
   return true;
 }
 function hookAll(){var a=hook(),b=hookTask();return (a||window.renderDashCalendar&&window.renderDashCalendar._cv)&&(b||window._calTaskLine&&window._calTaskLine._cv);}

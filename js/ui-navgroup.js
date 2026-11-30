@@ -64,5 +64,11 @@
     parts.forEach(function (p) { nav.appendChild(p); });
     done = true;
   }
-  var iv = setInterval(function () { try { tries++; if (!done) build(); else { mk(); mark(); } } catch (e) { console.warn('navgroup', e); } }, 300);
+  // Nov 29 2026: hide the menu until it is regrouped (no jump on refresh); failsafe shows it after 3s.
+  var hs = document.createElement('style'); hs.id = 'ng-hide'; hs.textContent = '#nav-tabs{visibility:hidden}';
+  (document.head || document.documentElement).appendChild(hs);
+  function show() { var s = document.getElementById('ng-hide'); if (s) s.remove(); }
+  setTimeout(show, 3000);
+  var iv = setInterval(function () { try { tries++; if (!done) { build(); if (done) show(); } else if (tries % 6 === 0) { mk(); mark(); } } catch (e) { console.warn('navgroup', e); show(); } }, 50);
+  var tries0 = 0; tries = 0;
 })();

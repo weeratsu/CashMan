@@ -25,7 +25,7 @@ var _histAsc=false;        // false = descending (newest/largest first)
 var _histFYear='';         // filter year (e.g. 2026) — '' = all
 var _histFMonth='';        // filter month 1-12 — '' = all
 var _histFilterBy='due';  // which date the year/month filter targets: 'due' | 'paid'
-var _histSectionOpen=false; // whether the Payment History section is expanded (persists across re-renders)
+var _histSectionOpen=true; // Nov 29 2026: expanded by default (own sub-tab now)
 var _histFType='';   // filter by kind (Monthly/Yearly/Installment/Planned/Card Statement) — '' = all
 var _histFCat='';    // filter by category (type field, e.g. Insurance/Utilities) — '' = all
 var _histFMethod=''; // filter by method: 'auto' | 'manual' — '' = all
@@ -690,8 +690,18 @@ function _cardChildOccs(card, period){
   var f=new Date(); f=new Date(f.getFullYear()-1,f.getMonth(),1);
   var t=new Date(); t=new Date(t.getFullYear()+1,t.getMonth()+1,0);
   var occ=[]; try{occ=billOccurrences(f,t);}catch(e){return [];}
+  // Nov 29 2026: children live INSIDE the statement occurrence (o.children), not top-level — take them first.
+  var _rid0=function(c){try{return ((window.cardResolve&&window.cardResolve(c))||{}).id||c;}catch(e){return c;}};
+  var _st=occ.filter(function(o){return o&&o.kind==='Card Statement'&&_rid0(o.card)===_rid0(card)&&
+    ((typeof o.key==='string'&&o.key.split('::')[0].split('|')[2]===period)||o._cardPeriod===period);});
+  var _kids=[];_st.forEach(function(s){(s.children||[]).forEach(function(c){
+    if(!c||!c.key||c._income)return; if(c.kind!=='Installment'&&c.kind!=='Monthly'&&c.kind!=='Yearly')return;
+    if(_kids.some(function(x){return x.key===c.key;}))return; _kids.push(c);});});
+  if(_kids.length)return _kids;
   return occ.filter(function(o){
-    if(!o||o.card!==card)return false;
+    // Nov 29 2026: compare by card id OR name (statement records may carry the id, occurrences the name)
+    var _rid=function(c){try{return ((window.cardResolve&&window.cardResolve(c))||{}).id||c;}catch(e){return c;}};
+    if(!o||(o.card!==card&&_rid(o.card)!==_rid(card)))return false;
     if(o.kind!=='Installment'&&o.kind!=='Monthly'&&o.kind!=='Yearly')return false; // children only, not the statement
     if(o._income)return false;                 // receivables are not card charges
     if(o._surfaced||o._fromCard)return false;  // skip surfaced dupes / the statement header row
@@ -1362,11 +1372,14 @@ var _foldPer='';
   while(_per<0){_per+=12;_yy--;} while(_per>11){_per-=12;_yy++;}
   _foldPer=_yy+'-'+((_per+1)<10?'0':'')+(_per+1);
 })();
-var rper=(_foldPer&&/^\d{4}-\d{2}$/.test(_foldPer))?_foldPer
+// Nov 29 2026: records auto-created from a statement (_autoChild) KNOW their statement period — trust it.
+var rper=(r._autoChild&&r.period&&/^\d{4}-\d{2}$/.test(r.period))?r.period
+        :(_foldPer&&/^\d{4}-\d{2}$/.test(_foldPer))?_foldPer
         :((r.period&&/^\d{4}-\d{2}$/.test(r.period))?r.period:((/^\d{4}-\d{2}$/.test(_ksuf))?_ksuf:''));
 // statements map is keyed by the statement's card token (the id, e.g. 'c8') + period. _payCard is
 // that same id, so match on _ncard(_payCard). Keep the original-card key as a fallback.
-var ncd2=_ncard(_payCard);
+// Nov 29 2026: charge may carry the card NAME ('ttb so smart') while the statement key uses the id ('c8').
+var ncd2=_ncard(((D.cards||[]).find(function(x){return x.id===_payCard||x.name===_payCard;})||{}).id||_payCard);
 var st=rper?(stmts[ncd2+'::'+rper]||stmts[ncd+'::'+rper]||null):((dm&&stmts[ncd+'::'+dm])||(pmo&&stmts[ncd+'::'+pmo])||null);
 if(st){
 // v289 (user-reversed v238): charges tied to a PDF-managed card statement are FOLDED under that

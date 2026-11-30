@@ -5,6 +5,7 @@
     ['list', 'รายการ', 'fa-list', /^\s*Installments\s*$|Installments(?! Summary)(?! Payment)/],
     ['sched', 'ตารางจ่ายรายเดือน', 'fa-calendar-days', /Installments Summary|Monthly Payment Schedule/],
     ['matrix', 'Matrix', 'fa-table-cells', /Installment Payment Matrix/],
+    ['detail', 'รายละเอียดราย trx', 'fa-receipt', /Installment Detail/],
     ['all', 'ทั้งหมด', 'fa-layer-group', null]];
   var KEY = 'cm_inst_tab';
   function cur() { try { return localStorage.getItem(KEY) || 'list'; } catch (e) { return 'list'; } }

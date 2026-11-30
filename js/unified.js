@@ -112,7 +112,8 @@ function migrateToUnified(D, opts){
   var _manualInstNames={}; (D.installments||[]).forEach(function(it){ if(it&&it.name) _manualInstNames[String(it.name).trim().toLowerCase()]=1; });
   // ---- yearly -> recurrence yearly; full or installment ----
   (D.yearly||[]).forEach(function(y,idx){
-    if(y&&y.pay_mode==='installment' && _manualInstNames[String(y.name||'').trim().toLowerCase()]) return; // manual version wins
+    // Nov 29 2026: no longer skip the whole yearly forecast when a manual installment exists — the generator's
+    // per-period overlap check (_manualInstPeriods) drops only the periods the manual one covers, so NEXT year still shows.
     var r=baseRow(y);
     r.recurrence='yearly';
     r.month=parseInt(y.month,10)||1;
@@ -195,6 +196,7 @@ function generateOccurrences(bills, cards, fromDate, toDate){
   // (name, card, card_period) the Manual one already covers. Overlap is per-period: if Manual
   // covers periods 8/9/10 and the forecast would emit 7/8/9, only 8 and 9 are skipped (7 stays).
   var _manualInstPeriods={}; // "name|card|period" -> true
+  var _manualInstStart={};   // "name" -> [start dates of manual installments]
   (bills||[]).forEach(function(bill){
     if(bill.active===false) return;
     if(bill.recurrence!=='once' || bill.mode!=='installment') return;
@@ -209,6 +211,8 @@ function generateOccurrences(bills, cards, fromDate, toDate){
       var per=_cardPeriodFor(bill,dk);
       if(per) _manualInstPeriods[bill.name+'|'+card+'|'+per]=true;
     }
+    // Nov 29 2026: also remember WHEN a manual installment started (by name only) — card may be stored as id or name
+    var _nk=String(bill.name||'').trim().toLowerCase(); (_manualInstStart[_nk]=_manualInstStart[_nk]||[]).push(mkDate(sd.y,sd.m0,bill.billing_day||1));
   });
 
   function pushOcc(bill, chargeDate, seq, k){
@@ -303,15 +307,23 @@ function generateOccurrences(bills, cards, fromDate, toDate){
         }
       } else { // yearly installment: N consecutive periods anchored at (start year, month)
         var n2=parseInt(bill.periods,10)||1;
-        var ay = sd?sd.y:fromDate.getFullYear();
+        // Nov 29 2026 FIX: repeat EVERY year (was: only the start year → nothing showed next year)
+        var ay0 = sd?sd.y:fromDate.getFullYear();
         var _ycard=(bill.pay_with && bill.pay_with.indexOf('card:')===0)?bill.pay_with.slice(5):'cash';
-        for(var k2=1;k2<=n2;k2++){
-          var mm2=addMonths(ay,mon,k2-1);
-          var d2=mkDate(mm2.y,mm2.m0,bill.billing_day);
-          // skip forecast period already OWNED by a Manual installment of the same name+card (period-overlap)
-          var _yper=_cardPeriodFor(bill,d2);
-          if(_yper && _manualInstPeriods[bill.name+'|'+_ycard+'|'+_yper]) continue;
-          if(within(d2)) pushOcc(bill,d2,k2+'of'+n2,k2);
+        for(var ay=Math.max(ay0,fromDate.getFullYear()-1); ay<=toDate.getFullYear(); ay++){
+          if(ay<ay0) continue;
+          // Nov 29 2026: a manual installment of the same name started within -60..+75 days of this year's anchor
+          // = the yearly forecast for that year was ALREADY converted (paid) → skip the whole year (no duplicate).
+          var _anc=mkDate(ay,mon,bill.billing_day), _ms=_manualInstStart[String(bill.name||'').trim().toLowerCase()]||[];
+          if(_ms.some(function(d){var df=(d-_anc)/864e5;return df>=-60&&df<=75;})) continue;
+          for(var k2=1;k2<=n2;k2++){
+            var mm2=addMonths(ay,mon,k2-1);
+            var d2=mkDate(mm2.y,mm2.m0,bill.billing_day);
+            // skip forecast period already OWNED by a Manual installment of the same name+card (period-overlap)
+            var _yper=_cardPeriodFor(bill,d2);
+            if(_yper && _manualInstPeriods[bill.name+'|'+_ycard+'|'+_yper]) continue;
+            if(within(d2)) pushOcc(bill,d2,k2+'of'+n2,k2);
+          }
         }
       }
     }

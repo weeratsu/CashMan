@@ -29,7 +29,14 @@
     });
     // charts drawn while hidden get the wrong size → nudge Highcharts to reflow when they appear
     if (changed) setTimeout(function () { try { window.dispatchEvent(new Event('resize')); } catch (e) { } }, 30);
+    // v4: charts may be drawn AFTER the tab switch (or while 0-width) → reflow every visible chart whose size is wrong
+    try { (window.Highcharts && Highcharts.charts || []).forEach(function (ch) {
+      if (!ch || !ch.renderTo || !ch.hasRendered || !ch.renderTo.isConnected || ch.renderTo.offsetParent === null) return;
+      var w = ch.renderTo.clientWidth; if (w > 0 && Math.abs(w - ch.chartWidth) > 4) ch.reflow(); }); } catch (e) { }
   }
+  setInterval(function () { try { (window.Highcharts && Highcharts.charts || []).forEach(function (ch) {
+    if (!ch || !ch.renderTo || !ch.hasRendered || !ch.renderTo.isConnected || ch.renderTo.offsetParent === null) return;
+    var w = ch.renderTo.clientWidth; if (w > 0 && Math.abs(w - ch.chartWidth) > 4) ch.reflow(); }); } catch (e) { } }, 500);
   window.utilTab = function (id) { try { localStorage.setItem(KEY, id); } catch (e) { } apply(); };
   // Nov 27 2026: thinner lines on Utilities charts (main 1.5px, avg/trend 1px, smaller markers)
   function thin() {

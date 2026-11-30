@@ -706,7 +706,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script>try{window.__cmBootLM=(JSON.parse(localStorage.getItem('cashflow_v5')||'null')||{}).last_modified||'';}catch(e){window.__cmBootLM='';}</script>
 <script src="js/data.js?v=322"></script>
 <script src="js/ui-confirm.js?v=2"></script>
-<script src="js/unified.js?v=10"></script>
+<script src="js/unified.js?v=12"></script>
 <script src="js/unified-adapter.js?v=19"></script>
 <script>window.CM_USE_UNIFIED=true;/* Step 2: Bill Reminder/Timeline/Calendar read the unified generator via billOccurrencesUnified. Set false to A/B against legacy. */</script>
 <!-- Google Sheet sync (local only): config-sheet.js is in .gitignore; if missing (e.g. GitHub Pages) CashMan uses localStorage only -->
@@ -728,8 +728,13 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-recurtabs.js?v=1"></script>
 <script src="js/ui-brcat.js?v=1"></script>
 <script src="js/ui-instplanned.js?v=10"></script>
-<script src="js/ui-utiltabs.js?v=4"></script>
-<script src="js/ui-insttabs.js?v=1"></script>
+<script src="js/ui-brlayout.js?v=5"></script>
+<script src="js/ui-utiltabs.js?v=5"></script>
+<script src="js/ui-instdetail.js?v=10"></script>
+<script src="js/ui-instfilter.js?v=3"></script>
+<script src="js/ui-instrowfix.js?v=1"></script>
+<script src="js/ui-statuspill.js?v=1"></script>
+<script src="js/ui-insttabs.js?v=2"></script>
 <script src="js/ui-billedit.js?v=4"></script>
 <script src="js/ui-paymode.js?v=1"></script>
 <script src="js/ui-creditcards.js?v=320"></script>
@@ -737,6 +742,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-timeline.js?v=259"></script>
 <script src="js/ui-dashboard.js?v=332"></script>
 <script src="js/ui-calbillpill.js?v=6"></script>
+<script src="js/ui-calmonth.js?v=1"></script>
 <script src="js/ui-partialpay.js?v=5"></script>
 <script src="js/ui-calview.js?v=10"></script>
 <script src="js/ui-leave.js?v=5"></script>
@@ -747,16 +753,23 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/retirement-calc.js?v=254"></script>
 <script src="js/ui-retirement.js?v=257"></script>
 
-<script src="js/ui-billreminder.js?v=350"></script>
+<script src="js/ui-billreminder.js?v=355"></script>
+<script src="js/ui-stmtkids.js?v=2"></script>
 <script src="js/ui-todos.js?v=325"></script>
 <script src="js/ui-todoview.js?v=1"></script>
 <script src="js/ui-wishlist.js?v=257"></script>
 <script src="js/ui-folders.js?v=1"></script>
 <script src="js/ui-vehicles.js?v=7"></script>
 <script src="js/ui-vehmaint.js?v=1"></script>
+<script src="js/ui-vehfuel.js?v=3"></script>
+<script src="js/ui-vehins.js?v=1"></script>
+<script src="js/ui-vehimport.js?v=1"></script>
+<script src="js/ui-vehcompare.js?v=1"></script>
+<script src="js/ui-vehtabs.js?v=1"></script>
+<script src="js/ui-vehfuelchart.js?v=2"></script>
 <script src="js/ui-setupnav.js?v=2"></script>
 <script src="js/ui-periodview.js?v=19"></script>
-<script src="js/ui-navgroup.js?v=3"></script>
+<script src="js/ui-navgroup.js?v=4"></script>
 <!-- utility_log.js is REWRITTEN by the parser on every run. Load it with a per-load cache-bust
      timestamp (document.write keeps it synchronous & in-order, so ui-utilities.js / app.js below
      still see window.UTILITY_DATA) — otherwise the browser serves a stale cached copy and new
