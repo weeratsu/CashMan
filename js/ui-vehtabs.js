@@ -4,7 +4,7 @@
 // Remember last tab. Remove this script → one long page.
 (function () {
   var TABS = [['info', 'ข้อมูลรถ', 'fa-car', null], ['ins', 'ประกัน', 'fa-shield-halved', ['vi-card']], ['maint', 'Maintenance', 'fa-screwdriver-wrench', ['vm-card']],
-    ['fuel', 'น้ำมัน', 'fa-gas-pump', ['vf-card', 'vc-card']], ['all', 'ทั้งหมด', 'fa-layer-group', null]];
+    ['fuel', 'น้ำมัน', 'fa-gas-pump', ['vf-card', 'vc-card']], ['cost', 'ค่าใช้จ่าย', 'fa-chart-pie', ['vcost-card']], ['all', 'ทั้งหมด', 'fa-layer-group', null]];
   var KEY = 'cm_veh_tab';
   function cur() { try { return localStorage.getItem(KEY) || 'info'; } catch (e) { return 'info'; } }
   function tabOf(c) { for (var i = 0; i < TABS.length; i++) if (TABS[i][3] && TABS[i][3].indexOf(c.id) >= 0) return TABS[i][0]; return 'info'; }

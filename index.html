@@ -12,7 +12,7 @@ if((!e.filename||e.lineno===0||e.lineno==null)&&(!e.message||/Script error/i.tes
 var b=document.getElementById("__err");if(!b){b=document.createElement("div");b.id="__err";b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;font:12px/1.4 monospace;padding:8px 12px;white-space:pre-wrap;max-height:40vh;overflow:auto";document.body?document.body.appendChild(b):document.documentElement.appendChild(b);}b.textContent="\u26a0\ufe0f JS error: "+(e.message||e.type)+"  @ "+(e.filename||"").split("/").pop()+":"+(e.lineno||"?");}catch(_){}}, true);
 </script>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <title>CashMan</title>
@@ -704,6 +704,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 </div><!-- /.main -->
 
 <script>try{window.__cmBootLM=(JSON.parse(localStorage.getItem('cashflow_v5')||'null')||{}).last_modified||'';}catch(e){window.__cmBootLM='';}</script>
+<script src="js/ui-perf.js?v=1"></script>
 <script src="js/data.js?v=322"></script>
 <script src="js/ui-confirm.js?v=2"></script>
 <script src="js/unified.js?v=12"></script>
@@ -731,10 +732,11 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-brlayout.js?v=5"></script>
 <script src="js/ui-utiltabs.js?v=5"></script>
 <script src="js/ui-instdetail.js?v=10"></script>
-<script src="js/ui-instfilter.js?v=3"></script>
+<script src="js/ui-instfilter.js?v=4"></script>
 <script src="js/ui-instrowfix.js?v=1"></script>
 <script src="js/ui-statuspill.js?v=1"></script>
 <script src="js/ui-insttabs.js?v=2"></script>
+<script src="js/ui-accttabs.js?v=1"></script>
 <script src="js/ui-billedit.js?v=4"></script>
 <script src="js/ui-paymode.js?v=1"></script>
 <script src="js/ui-creditcards.js?v=320"></script>
@@ -760,13 +762,15 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-wishlist.js?v=257"></script>
 <script src="js/ui-folders.js?v=1"></script>
 <script src="js/ui-vehicles.js?v=7"></script>
-<script src="js/ui-vehmaint.js?v=1"></script>
+<script src="js/ui-vehmaint.js?v=11"></script>
+<script src="js/ui-vehcost.js?v=12"></script>
 <script src="js/ui-vehfuel.js?v=3"></script>
 <script src="js/ui-vehins.js?v=1"></script>
 <script src="js/ui-vehimport.js?v=1"></script>
 <script src="js/ui-vehcompare.js?v=1"></script>
-<script src="js/ui-vehtabs.js?v=1"></script>
+<script src="js/ui-vehtabs.js?v=2"></script>
 <script src="js/ui-vehfuelchart.js?v=2"></script>
+<script src="js/ui-mobile.js?v=3"></script>
 <script src="js/ui-setupnav.js?v=2"></script>
 <script src="js/ui-periodview.js?v=19"></script>
 <script src="js/ui-navgroup.js?v=4"></script>
@@ -789,7 +793,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-cardsummary.js?v=22"></script>
 <script src="js/ui-cashback.js?v=7"></script>
 <script src="js/ui-cardsection.js?v=2"></script>
-<script src="js/ui-cardfunding.js?v=17"></script>
+<script src="js/ui-cardfunding.js?v=18"></script>
 <script src="js/ui-pocketsim.js?v=2"></script>
 <script src="js/ui-labels.js?v=2"></script>
 <script src="js/drive-view.js?v=2"></script>

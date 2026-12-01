@@ -50,7 +50,7 @@ function _pkIn(a,p,to){var c=_pkCur(a,p);to=to||_aCur(a);return c===to?_n(p.bala
 // Nov 10 2026: pocket Max Target - own value if set, else inherit the account's
 function _pkMax(a,p){return _n(p&&p.max_amount)>0?{v:_n(p.max_amount),own:true}:(_n(a&&a.max_amount)>0?{v:_n(a.max_amount),own:false}:null)}
 // pocket interest rate: own if set, else account's
-function _pkRate(a,p){return (p&&p.rate!==''&&p.rate!=null)?{v:+p.rate,own:true}:((a&&a.rate!==''&&a.rate!=null)?{v:+a.rate,own:false}:null)}
+function _pkRate(a,p){var own=p&&((p.rate!==''&&p.rate!=null)||p.rate_tiers||p.rate_sched);if(own){var v=+p.rate||0;try{if(p.rate_sched&&p.open_date&&typeof acctTermInfo==='function'){var ti=acctTermInfo(p);if(ti&&ti.cur)v=ti.cur.rate}else if(p.rate_tiers&&typeof acctParseTiers==='function'){var T=acctParseTiers(p.rate_tiers);if(T&&T.length){var b=_n(p.balance),rem=b,lo=0,int=0;T.forEach(function(t){if(rem<=0)return;var cap=t.upto===Infinity?rem:Math.max(0,Math.min(rem,t.upto-lo));int+=cap*t.rate/100;rem-=cap;lo=t.upto});v=b>0?int/b*100:T[0].rate}}}catch(e){}return {v:v,own:true,tiers:!!p.rate_tiers,sched:!!p.rate_sched}}return (a&&a.rate!==''&&a.rate!=null)?{v:+a.rate,own:false}:null}
 window.cfPkRate=function(aid,pid){var a=_acct(aid);return a?_pkRate(a,_pocket(a,pid)):null};
 window.cfPkMax=function(aid,pid){var a=_acct(aid);return a?_pkMax(a,_pocket(a,pid)):null};
 function _pkSum(a){return Math.round((a.pockets||[]).reduce(function(t,p){return t+_pkIn(a,p)},0)*100)/100}
@@ -231,7 +231,14 @@ var o=_ov('cf-pe-ov',360,_hdr('fa-pen','Edit pocket','cf-pe-ov')+
 '<label '+L+'>Pocket name *</label><input id="cf-pe-name" '+inp+' value="'+_e(p.name)+'">'+
 '<label '+L+'>Currency</label><select id="cf-pe-cur" class="sel" style="width:100%;font-size:11px">'+_curOpts(_pkCur(a,p))+'</select>'+
 '<label '+L+'>Max Target <span style="font-weight:400">(blank = use account\'s'+(_n(a.max_amount)>0?' '+_sym(_aCur(a))+_f(a.max_amount):' \u2014 none')+')</span></label><input id="cf-pe-max" '+inp+' inputmode="decimal" placeholder="use account" value="'+(p.max_amount>0?p.max_amount:'')+'">'+
-'<label '+L+'>Interest rate % <span style="font-weight:400">(blank = use account\'s'+(a.rate!==''&&a.rate!=null?' '+a.rate+'%':' \u2014 none')+')</span></label><input id="cf-pe-rate" '+inp+' inputmode="decimal" placeholder="use account" value="'+(p.rate!==''&&p.rate!=null?p.rate:'')+'">'+
+'<label '+L+'>Interest rate % <span style="font-weight:400">(blank = use account\'s'+(a.rate!==''&&a.rate!=null?' '+a.rate+'%':' \u2014 none')+')</span></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input id="cf-pe-rate" '+inp+' inputmode="decimal" placeholder="use account" value="'+(p.rate!==''&&p.rate!=null?p.rate:'')+'"><input id="cf-pe-rdt" type="date" '+inp+' title="Effective date" value="'+(p.rate_date||_today())+'"></div>'+
+'<details'+((p.rate_tiers||p.rate_sched||p.pay_maturity)?' open':'')+' style="margin-top:6px"><summary style="cursor:pointer;font-size:10px;color:var(--text2)">More rate options (tiers / by month / maturity)</summary>'+
+'<label '+L+'>Tiered rates <span style="font-weight:400">up to=rate%; \u2026; *=rate%</span></label><input id="cf-pe-tiers" '+inp+' placeholder="e.g. 2000=4.5; 20000=2.5; *=0.5" value="'+_e(p.rate_tiers||'')+'">'+
+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><div><label '+L+'>Rate by month</label><input id="cf-pe-sched" '+inp+' placeholder="24=1.8;*=0" value="'+_e(p.rate_sched||'')+'"></div>'+
+'<div><label '+L+'>Open / start date</label><input id="cf-pe-open" type="date" '+inp+' value="'+_e(p.open_date||'')+'"></div></div>'+
+'<label style="display:flex;gap:6px;align-items:center;font-size:11px;margin-top:6px"><input type="checkbox" id="cf-pe-mat"'+(p.pay_maturity?' checked':'')+'> Interest paid once at maturity</label>'+
+(function(){var RL=(D.rate_log||[]).filter(function(x){return x.pocket_id===p.id}).sort(function(x,y){return x.date<y.date?1:-1});if(!RL.length)return '';return '<div style="margin-top:6px;border:1px solid var(--border);border-radius:6px;padding:4px 8px"><div style="font-size:10px;font-weight:700">Rate history</div>'+RL.map(function(x){return '<div style="display:flex;justify-content:space-between;font-size:10px"><span>'+_dt(x.date)+'</span><span style="font-family:var(--mono)">'+(+x.rate).toFixed(2)+'%'+(x.tiers?' \u00b7 tiers':'')+'</span><a href="#" onclick="cfPkRateDel(\''+_e(x.id)+'\',\''+_e(p.id)+'\');return false">\u2715</a></div>'}).join('')+'</div>'})()+
+'</details>'+
 '<label '+L+'>Balance</label><input id="cf-pe-bal" '+inp+' inputmode="decimal" value="'+_n(p.balance)+'">'+
 '<label '+L+'>As of</label><input id="cf-pe-date" type="date" '+inp+' value="'+_today()+'">'+
 '<div style="font-size:9px;color:var(--text3);margin-top:2px">Defaults to today. Last updated '+_dt(p.balance_date)+'.</div>'+
@@ -245,9 +252,10 @@ window.cfEditPocketSave=function(pid){var a=_acct(_cfAcctId),p=_pocket(a,pid);if
 var g=function(id){return (document.getElementById(id)||{}).value},nm=String(g('cf-pe-name')||'').trim();
 if(!nm){var e=document.getElementById('cf-pe-name');if(e)e.focus();if(typeof toast==='function')toast('Enter a pocket name');return}
 var nb=_n(g('cf-pe-bal')),nd=g('cf-pe-date')||'',chg=nb!==_n(p.balance),dchg=nd&&nd!==_today();
-p.name=nm;p.card_id=g('cf-pe-card')||'';p.currency=g('cf-pe-cur')||_aCur(a);p.max_amount=_n(g('cf-pe-max'))||0;var _rv=String(g('cf-pe-rate')||'').trim();p.rate=_rv===''?'':_n(_rv);
+p.name=nm;p.card_id=g('cf-pe-card')||'';p.currency=g('cf-pe-cur')||_aCur(a);p.max_amount=_n(g('cf-pe-max'))||0;var _rv=String(g('cf-pe-rate')||'').trim();p.rate=_rv===''?'':_n(_rv);p.rate_date=p.rate===''?'':(g('cf-pe-rdt')||_today());p.rate_tiers=String(g('cf-pe-tiers')||'').trim();p.rate_sched=String(g('cf-pe-sched')||'').trim();p.open_date=g('cf-pe-open')||'';p.pay_maturity=!!(document.getElementById('cf-pe-mat')||{}).checked;if(p.rate!==''){D.rate_log=D.rate_log||[];var _ex=D.rate_log.find(function(x){return x.pocket_id===p.id&&x.date===p.rate_date});if(_ex){_ex.rate=p.rate;_ex.tiers=p.rate_tiers}else D.rate_log.push({id:_bid('rl'),acct:a.id,pocket_id:p.id,date:p.rate_date,rate:p.rate,tiers:p.rate_tiers,entered:_today()})}
 if(chg||dchg){p.balance=nb;p.balance_date=nd||_today();_pkLog(a,p)}
 var o=document.getElementById('cf-pe-ov');if(o)o.remove();_syncAcct(a);_save()};
+window.cfPkRateDel=function(id,pid){if(!confirm('Delete this rate entry?'))return;D.rate_log=(D.rate_log||[]).filter(function(x){return x.id!==id});try{saveD()}catch(e){}var o=document.getElementById('cf-pe-ov');if(o)o.remove();cfEditPocket(pid)};
 window.cfPocketHist=function(pid){var a=_acct(_cfAcctId),p=_pocket(a,pid);if(!p)return;
 var Lg=(D.pocket_log||[]).filter(function(x){return x.pocket_id===pid}).sort(function(x,y){var a=_plKey(x),b=_plKey(y);return a<b?-1:a>b?1:0});
 var M='font-family:var(--mono);font-size:10px;text-align:right';
