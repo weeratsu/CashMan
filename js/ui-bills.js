@@ -244,6 +244,8 @@ var _cbPaidNow=(typeof cbPaidRec==='function')?cbPaidRec(c.name,y,m,_cbPer):null
 // Nov 23 2026: snapshot amount still owed per card for LegacyMan (read-only consumer). Only for the CURRENT month view.
 try{var _t0=_cbToday();if(y===_t0.y&&m===_t0.m){_cbSnap=_cbSnap||{};_cbSnap[c.name]={due:Math.round(((_cbPaidNow&&_cbPaidNow.paid)?0:eff)*100)/100,eff:Math.round(eff*100)/100,
   inst:_cbInstLeft(c),
+  items:(function(){try{var L=[];((data[c.name]&&data[c.name].items)||[]).forEach(function(o){var v=+(o.amount||o.remaining||0);if(Math.abs(v)>0.005)L.push({n:String(o.name||o.kind||''),k:String(o.kind||''),v:Math.round(v*100)/100});});
+    var cid=c.id||((D.cards||[]).find(function(x){return x.name===c.name;})||{}).id;[c.name,cid].filter(function(x,i,a){return x&&a.indexOf(x)===i;}).forEach(function(k){(ccCalcDebt(k).items||[]).forEach(function(o){if(o.remaining>0.005&&!o._future)L.push({n:String(o.name||''),k:'ผ่อนคงเหลือ',v:Math.round(o.remaining*100)/100,note:String(o.note||'')});});});return L;}catch(e){return [];}})(),
   paid:!!(_cbPaidNow&&_cbPaidNow.paid),period:_cbPerEff||'',deadline:(_cbStmtOcc0(data,c.name)||'')};}}catch(_e){}
 _cbDefaultOpenMap[c.name]=false;// v338: default collapsed (user Oct 26)
 var _cbIsOpen=(_cbOpen[c.name]===undefined)?_cbDefaultOpenMap[c.name]:_cbOpen[c.name];

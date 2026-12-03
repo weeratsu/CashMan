@@ -163,7 +163,12 @@ util_manual_paid:{},
 }))}
 
 
-function saveD(){D.last_modified=new Date().toISOString();sS(SKEY,JSON.stringify(D))}
+function saveD(){D.last_modified=new Date().toISOString();try{_stampRet();}catch(e){}sS(SKEY,JSON.stringify(D))}
+// Dec 3 2026: stamp when SSO / provident-fund figures were last keyed (read by LegacyMan)
+function _stampRet(){var r=D.retirement;if(!r)return;var now=new Date().toISOString();
+var s=JSON.stringify([r.sso_start_date,r.sso_contribution_months,r.sso_accumulated,r.sso_avg_salary]),e=JSON.stringify([r.epf_balance,r.epf_vesting_pct,r.epf_vesting_schedule]);
+if(r._sso_sig!==s){if(r._sso_sig!==undefined||!r.sso_updated_at)r.sso_updated_at=now;r._sso_sig=s;}
+if(r._epf_sig!==e){if(r._epf_sig!==undefined||!r.epf_updated_at)r.epf_updated_at=now;r._epf_sig=e;}}
 
 function cPD(n){var c=D.cards.find(function(x){return x.name===n});return c?c.payment_day:null}
 
