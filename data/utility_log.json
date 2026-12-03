@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-11-24T16:33:43",
-  "bill_count": 80,
+  "generated_at": "2026-12-03T18:35:42",
+  "bill_count": 81,
   "bills": [
     {
       "utility": "electric",
@@ -1865,6 +1865,26 @@
       "receipt_file": "[Receipt] 2026-10-22 - 25691022_1236060343.pdf",
       "receipt_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\10 - October\\[Receipt] 2026-10-22 - 25691022_1236060343.pdf",
       "paid": true
+    },
+    {
+      "utility": "electric",
+      "ref": "24606243049",
+      "period": "2026-11",
+      "amount": 2986.92,
+      "units": 681.0,
+      "meter_now": 8883.0,
+      "meter_prev": 8202.0,
+      "ft": 0.1623,
+      "due_date": "2026-12-14",
+      "meter_date": "2026-12-02",
+      "energy_charge": 2656.36,
+      "service_fee": 24.62,
+      "ft_amount": 110.53,
+      "vat": 195.41,
+      "ca_no": "010961575",
+      "installation": "68221246",
+      "invoice_file": "[Invoice] 2026-12-03 - SIGN_24606243049.pdf",
+      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Electric Bills\\2026\\11 - November\\[Invoice] 2026-12-03 - SIGN_24606243049.pdf"
     },
     {
       "utility": "water",
