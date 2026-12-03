@@ -24,11 +24,12 @@
     var bar = document.getElementById('br-catbar');
     var keys = Object.keys(cats).sort(function (a, b) { return a.localeCompare(b); });
     if (CAT && !cats[CAT]) { CAT = ''; }
-    var html = '<span style="font-size:10px;color:var(--text3);margin-right:2px">หมวด</span>' + [''].concat(keys).map(function (k) { var on = CAT === k;
-      return '<button data-c="' + k.replace(/"/g, '&quot;') + '" style="font-size:11px;padding:3px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid ' + (on ? 'var(--primary)' : 'var(--border)') + ';background:' + (on ? 'color-mix(in srgb,var(--primary) 14%,transparent)' : 'transparent') + ';color:' + (on ? 'var(--primary)' : 'var(--text)') + ';font-weight:' + (on ? 700 : 500) + '">' + (k || 'ทั้งหมด') + '</button>'; }).join('');
+    // v2 (Dec 3 2026): pills → one dropdown (same look as the สถานะ dropdown)
+    var html = '<span style="font-size:10px;color:var(--text3);margin-right:2px">หมวด</span><select class="sel br-catsel" style="font-size:11px;min-width:160px">' +
+      [''].concat(keys).map(function (k) { return '<option value="' + k.replace(/"/g, '&quot;') + '"' + (CAT === k ? ' selected' : '') + '>' + (k || 'ทุกหมวด') + '</option>'; }).join('') + '</select>';
     if (!bar || !root().contains(bar)) {
       bar = document.createElement('div'); bar.id = 'br-catbar'; bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px';
-      bar.addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (!b) return; CAT = b.getAttribute('data-c'); try { localStorage.setItem('cm_br_cat', CAT); } catch (er) { } bar._h = ''; apply(); });
+      bar.addEventListener('change', function (e) { var s = e.target.closest('select.br-catsel'); if (!s) return; CAT = s.value; try { localStorage.setItem('cm_br_cat', CAT); } catch (er) { } bar._h = ''; apply(); });
       var anchor = tbl.closest('.rec-scroll,.tbl-fit') || tbl, sb = anchor.previousElementSibling;
       if (sb && sb.classList && sb.classList.contains('ts-bar')) anchor = sb;
       anchor.parentNode.insertBefore(bar, anchor);

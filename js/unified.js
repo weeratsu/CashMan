@@ -178,6 +178,9 @@ function migrateToUnified(D, opts){
  * GENERATOR  (D.bills[] -> dated occurrences for [from,to])
  * ==========================================================================*/
 function generateOccurrences(bills, cards, fromDate, toDate){
+  // Dec 3 2026: callers may pass ISO strings / timestamps → normalise to Date (was: "fromDate.getFullYear is not a function")
+  var _toD=function(x){ if(x instanceof Date) return x; var d=(typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x))?new Date(x+'T00:00:00'):new Date(x); return isNaN(d.getTime())?new Date():d; };
+  fromDate=_toD(fromDate); toDate=_toD(toDate);
   var occ=[];
   function within(d){ return d>=fromDate && d<=toDate; }
 
