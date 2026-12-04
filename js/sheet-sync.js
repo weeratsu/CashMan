@@ -35,7 +35,7 @@
     badge('↑ pushing to Sheet…');
     post(JSON.parse(JSON.stringify(D))).then(function(res){
       if(!res||!res.ok) throw new Error((res&&res.error)||'push failed');
-      dirty(false); badge('✓ pushed to Sheet','var(--success,#2a7)'); console.log('CashMan: pushed to Sheet OK');
+      setBase(JSON.parse(JSON.stringify(D))); dirty(false); badge('✓ pushed to Sheet','var(--success,#2a7)'); console.log('CashMan: pushed to Sheet OK');
     }).catch(function(e){ if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('⚠ push failed: '+String((e&&e.message)||e).slice(0,70),'var(--error,#c33)'); console.warn('CashMan push failed:',e); });
   };
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
@@ -89,6 +89,50 @@
     return __call(cfg.endpoint,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({token:cfg.writeToken,action:'replaceAll',data:data})},3,function(){ badge('\u21bb กำลังปลุก Google\u2026'); });
   }
+  // ===== v12 (Dec 4 2026): 3-WAY PER-RECORD MERGE before every push =====
+  // BASE = the copy this browser last agreed with the Sheet (after a pull or a successful push).
+  // On push: fetch Sheet (REMOTE), merge(BASE, LOCAL, REMOTE), push the merge, adopt it locally.
+  //  • arrays of {id}: per id — changed locally → local; else remote. Added on either side kept.
+  //    Deleted locally (in base, not local, unchanged remote) → removed; deleted remotely → removed unless edited locally.
+  //  • plain objects (bill_payments, retirement, profile…): merged per key, recursively.
+  //  • scalars / arrays without ids: local if changed since base, else remote.
+  // So a stale tab/device only writes what IT changed — it can no longer wipe edits made elsewhere.
+  var BASEK='cashflow_sheet_base';
+  function getBase(){ try{ return JSON.parse(localStorage.getItem(BASEK)||'null'); }catch(e){ return null; } }
+  function setBase(x){ try{ localStorage.setItem(BASEK,JSON.stringify(x)); }catch(e){} }
+  function J(x){ return JSON.stringify(x===undefined?null:x); }
+  function isObj(x){ return x&&typeof x==='object'&&!Array.isArray(x); }
+  function idArr(a){ return Array.isArray(a)&&a.length>0&&a.every(function(r){ return r&&typeof r==='object'&&r.id!=null; }); }
+  function m3(b,l,r){
+    if(J(l)===J(r)) return l;
+    if(J(l)===J(b)) return r;          // only remote changed
+    if(J(r)===J(b)) return l;          // only local changed
+    if(isObj(l)&&isObj(r)){ var o={}, ks={}; [b||{},l,r].forEach(function(x){ Object.keys(x).forEach(function(k){ ks[k]=1; }); });
+      Object.keys(ks).forEach(function(k){ var bb=isObj(b)?b[k]:undefined, lv=l[k], rv=r[k];
+        if(lv===undefined&&rv===undefined) return;
+        if(lv===undefined){ if(J(rv)===J(bb)) return; o[k]=rv; return; }      // deleted locally, unchanged remotely → stay deleted
+        if(rv===undefined){ if(J(lv)===J(bb)) return; o[k]=lv; return; }      // deleted remotely, unchanged locally → stay deleted
+        o[k]=m3(bb,lv,rv); }); return o; }
+    if((idArr(l)||!l||!l.length)&&(idArr(r)||!r||!r.length)&&(Array.isArray(l)||Array.isArray(r))){
+      var B={}, L={}, R={}, order=[];
+      (Array.isArray(b)?b:[]).forEach(function(x){ if(x&&x.id!=null) B[x.id]=x; });
+      (l||[]).forEach(function(x){ L[x.id]=x; order.push(x.id); });
+      (r||[]).forEach(function(x){ R[x.id]=x; if(!(x.id in L)) order.push(x.id); });
+      var out=[]; order.forEach(function(id){ var bb=B[id], lv=L[id], rv=R[id];
+        if(lv&&rv){ out.push(m3(bb,lv,rv)); return; }
+        if(lv&&!rv){ if(bb&&J(lv)===J(bb)) return; out.push(lv); return; }   // remote deleted it (keep if I edited)
+        if(rv&&!lv){ if(bb&&J(rv)===J(bb)) return; out.push(rv); return; }   // I deleted it (keep if they edited)
+      }); return out; }
+    return l;                          // both changed a scalar/plain array → local (latest action on this device)
+  }
+  function merged(local,remote){
+    var base=getBase();
+    if(!base||!isReal(remote)) return local;   // no base yet (first run after update) → previous behaviour
+    var m=m3(base,local,remote);
+    m.last_modified=new Date().toISOString();
+    return m;
+  }
+  window.__cmMerge3=m3;
   function push(){
     if(_syncPaused()){ return; }           // sync paused -> local-only, never push
     if(!pulledOnce){ return; }            // wait for the first Sheet read (pull will push afterwards if needed)
@@ -96,9 +140,23 @@
     if(typeof D==='undefined'||!D||!D.profile) return;
     if(!isReal(D)){ console.warn('CashMan: local data looks empty/default - NOT sent to Sheet'); badge('\u26a0 local data empty - not sent','var(--error,#c33)'); return; }
     pushing=true; badge('\u2191 saving to Sheet\u2026');
-    var snap=JSON.stringify(D), g=gen;
-    post(JSON.parse(snap)).then(function(res){
+    var snap=JSON.stringify(D), g=gen, out=null;
+    // fetch Sheet first → merge → push merged
+    __call(cfg.endpoint+'?action=all&token='+encodeURIComponent(cfg.readToken||cfg.writeToken)+'&t='+Date.now(),undefined,3)
+    .then(function(res){
+      var remote=(res&&res.ok&&res.data)||null, local=JSON.parse(snap);
+      out=(remote&&remote.profile)?merged(local,remote):local;
+      if(!isReal(out)) throw new Error('merge result empty - not sent');
+      return post(out);
+    }).then(function(res){
       if(!res||!res.ok) throw new Error((res&&res.error)||'save failed');
+      setBase(out);
+      // adopt what came from other devices (only if nothing new was typed meanwhile)
+      if(g===gen && J(out)!==snap){
+        try{ localStorage.setItem(SKEY,JSON.stringify(out)); }catch(e){}
+        try{ loadD(); DATA_READY=true; try{ simulate(); }catch(e){} try{ renderAllTabs(); }catch(e){} }catch(e){}
+        if(typeof toast==='function') toast('\u2601 รวมข้อมูลจากเครื่องอื่นแล้ว');
+      }
       if(g===gen) dirty(false); else schedule(1500);   // newer edits arrived meanwhile -> push again
       badge('\u2713 synced','var(--success,#2a7)');
     }).catch(function(e){
@@ -136,6 +194,7 @@
         var takeRemote = rReal && ( !lReal || rl>ll || (first && !hadLocal) );   // real Sheet beats empty local, always
         if(!rReal && lReal){ gen++; dirty(true); schedule(0); badge('\u2191 restoring Sheet from local\u2026'); return; } // Sheet empty/broken -> repair from local
         if(takeRemote){
+          setBase(remote);                         // v12: this is now the agreed copy
           try{ localStorage.setItem(SKEY,JSON.stringify(remote)); }catch(e){}
           loadD(); DATA_READY=true;               // re-run CashMan's own migrations on the Sheet data
           try{ loadForm(); }catch(e){}
@@ -144,7 +203,8 @@
           try{ renderAllTabs(); }catch(e){}
           if(typeof toast==='function') toast('\u2601 Loaded newer data from Google Sheet');
           dirty(false);
-        } else if((ll && ll>rl) || dirty()){ gen++; dirty(true); schedule(0); }   // local newer / unsent edits -> upload
+        } else if((ll && ll>rl) || dirty()){ if(!getBase()) setBase(remote); gen++; dirty(true); schedule(0); }   // v12: no base yet → Sheet is base, so only local diffs win
+        else { setBase(remote); }
         badge('\u2713 synced','var(--success,#2a7)');
       }).catch(function(e){ console.warn('CashMan Sheet pull failed (using local data):',e); if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('\u26a0 offline: '+String((e&&e.message)||e).slice(0,80),'var(--error,#c33)'); });
   }

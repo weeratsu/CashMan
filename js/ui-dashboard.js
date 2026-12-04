@@ -193,11 +193,11 @@ el3.innerHTML=rows}}
 // ===== DASHBOARD CALENDAR (monthly view: bills + to-do tasks per date) =====
 var _dashCalMonth=''; // 'YYYY-MM'; '' = current month
 var _dashCalCache=[],_dashCalDays=[]; // per-render cache of occurrences/tasks for click-to-expand
-var _dashCalShowDone=(function(){try{var v=localStorage.getItem('cm_cal_show_done');if(v!==null)return v==='1';return localStorage.getItem('cm_cal_hide_done')!=='1';}catch(e){return true;}})(); // calendar: show done/cancelled tasks
-var _dashCalShowPaid=(function(){try{var v=localStorage.getItem('cm_cal_show_paid');if(v!==null)return v==='1';return localStorage.getItem('cm_cal_hide_done')!=='1';}catch(e){return true;}})(); // calendar: show paid bills
+var _dashCalShowDone=(function(){try{var v=localStorage.getItem('cm_cal_show_done');if(v!==null)return v==='1';return false;}catch(e){return false;}})(); // calendar: show done/cancelled tasks
+var _dashCalShowPaid=(function(){try{var v=localStorage.getItem('cm_cal_show_paid');if(v!==null)return v==='1';return false;}catch(e){return false;}})(); // calendar: show paid bills
 function dashCalToggleDone(cb){_dashCalShowDone=!!cb.checked;try{localStorage.setItem('cm_cal_show_done',_dashCalShowDone?'1':'0');}catch(e){}renderDashCalendar();}
 function dashCalTogglePaid(cb){_dashCalShowPaid=!!cb.checked;try{localStorage.setItem('cm_cal_show_paid',_dashCalShowPaid?'1':'0');}catch(e){}renderDashCalendar();}
-var _dashCalShowAuto=true; // calendar: whether to show auto-pay bills
+var _dashCalShowAuto=(function(){try{return localStorage.getItem('cm_cal_show_auto')==='1';}catch(e){return false;}})(); // calendar: whether to show auto-pay bills
 var _dashCalShowBills=true; // calendar: whether to show bills at all
 var _dashCalShowTasks=true; // calendar: whether to show to-do tasks
 function dashCalNav(delta){
@@ -226,15 +226,15 @@ function dashCalRefresh(){
   if(typeof utilReloadLog==='function'){ utilReloadLog().then(go, go); } else { go(); }
 }
 var _dashCalShowHol=(function(){try{return localStorage.getItem('cm_cal_show_hol')!=='0';}catch(e){return true;}})();
-var _dashCalShowBDL=(function(){try{return localStorage.getItem('cm_cal_show_bdl')!=='0';}catch(e){return true;}})();
-var _dashCalShowTDL=(function(){try{return localStorage.getItem('cm_cal_show_tdl')!=='0';}catch(e){return true;}})();
+var _dashCalShowBDL=(function(){try{return localStorage.getItem('cm_cal_show_bdl')==='1';}catch(e){return false;}})();
+var _dashCalShowTDL=(function(){try{return localStorage.getItem('cm_cal_show_tdl')==='1';}catch(e){return false;}})();
 function _calfPill(txt,on,fn,tip,dis){
 return '<button type="button" onclick="'+fn+'" title="'+tip+'" style="font-size:10px;line-height:1;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid '+(on?'var(--primary)':'var(--border)')+';background:'+(on?'var(--primary)':'transparent')+';color:'+(on?'#fff':'var(--text3)')+(dis?';opacity:.4':'')+'">'+txt+'</button>';}
 function dashCalPill(k){
 function st(n,v){try{localStorage.setItem(n,v?'1':'0');}catch(e){}}
 if(k==='bills')_dashCalShowBills=!_dashCalShowBills;
 else if(k==='tasks')_dashCalShowTasks=!_dashCalShowTasks;
-else if(k==='auto')_dashCalShowAuto=!_dashCalShowAuto;
+else if(k==='auto'){_dashCalShowAuto=!_dashCalShowAuto;try{localStorage.setItem('cm_cal_show_auto',_dashCalShowAuto?'1':'0');}catch(e){}}
 else if(k==='paid'){_dashCalShowPaid=!_dashCalShowPaid;st('cm_cal_show_paid',_dashCalShowPaid);}
 else if(k==='done'){_dashCalShowDone=!_dashCalShowDone;st('cm_cal_show_done',_dashCalShowDone);}
 else if(k==='bdl'){_dashCalShowBDL=!_dashCalShowBDL;st('cm_cal_show_bdl',_dashCalShowBDL);}
@@ -445,7 +445,7 @@ var _fade=(muted&&!_ovd)?';opacity:.7':'';// overdue ignores the mute so it stay
 if(t.done)_fade=';opacity:.45;text-decoration:line-through';  // v291: completed tasks fade + strike so they drop focus
 var _wt=_ovd?';font-weight:700':'';
 var _mark=_ovd?'\u26a0\ufe0f ':(t.cancelled?'<i class="fa-solid fa-xmark" style="width:14px;text-align:center;color:var(--text3)"></i> ':(t.done?'<i class="fa-solid fa-check" style="width:14px;text-align:center;color:var(--text3)"></i> ':'<i class="fa-solid fa-list-check" style="width:14px;text-align:center"></i> '));
-return '<div onclick="event.stopPropagation();dashCalShow('+tidx+')" title="'+esc(t.title||'')+(t.category?' \u00b7 '+esc(t.category):'')+(_ovd?' \u00b7 OVERDUE':'')+(t.cancelled?' \u00b7 CANCELLED':'')+' \u00b7 click for details" class="cl-it cl-task'+(t.done?' cl-done':'')+(_ovd?' cl-ovd':'')+'" style="cursor:pointer;font-size:9px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'+_col+_fade+_wt+'">'+_mark+(t.due_time?'<b>['+esc(String(t.due_time).slice(0,5))+']</b> ':'')+esc(t.title||'')+'</div>';
+return '<div onclick="event.stopPropagation();dashCalShow('+tidx+')" title="'+esc(t.title||'')+(t.category?' \u00b7 '+esc(t.category):'')+(_ovd?' \u00b7 OVERDUE':'')+(t.cancelled?' \u00b7 CANCELLED':'')+' \u00b7 click for details" class="cl-it cl-task'+(t.done?' cl-done':'')+(_ovd?' cl-ovd':'')+'" style="cursor:pointer;font-size:9px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:'+_col+_fade+_wt+'">'+_mark+(t.due_time?'<b>['+esc(String(t.due_time).slice(0,5))+']</b> ':'')+(t.category&&String(t.title||'').indexOf('['+t.category+']')!==0?'['+esc(t.category)+'] ':'')+esc(t.title||'')+'</div>';
 }
 // v307: collect due->deadline ranges (only when deadline > due) and split per day / per week.
 window._calRanges={};(function(){var ord=0;
@@ -570,7 +570,7 @@ days.forEach(function(d){
    var t=o,tidx=_dashCalCache.push({_isTask:true,task:t})-1;
    var ovd=!t.done&&t.deadline_mode==='date'&&t.due_date&&new Date(t.due_date+'T00:00:00')<_t0;
    var p=t.cancelled?_calPill('\u2715 Cancelled','#64748b','rgba(100,116,139,.15)'):(t.done?_calPill('\u2713 Done','#15803d','rgba(22,163,74,.14)'):(ovd?_calPill('\u26a0 Overdue','#b91c1c','rgba(220,38,38,.12)'):_calPill('\u23f3 Pending','#b45309','rgba(245,158,11,.18)')));
-   body+='<div onclick="dashCalShow('+tidx+')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid var(--border);font-size:12px'+(t.done?';opacity:.6':'')+'"><span style="flex:none;width:40px;font-family:var(--mono);color:var(--text3)">'+(t.due_time?esc(String(t.due_time).slice(0,5)):'')+'</span><span style="flex:1;min-width:0'+(t.done?';text-decoration:line-through':'')+'">'+esc(t.title||'')+(t.category?' <span style="font-size:10px;color:var(--text3)">'+esc(t.category)+'</span>':'')+'</span>'+p+'</div>';
+   body+='<div onclick="dashCalShow('+tidx+')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid var(--border);font-size:12px'+(t.done?';opacity:.6':'')+'"><span style="flex:none;width:40px;font-family:var(--mono);color:var(--text3)">'+(t.due_time?esc(String(t.due_time).slice(0,5)):'')+'</span><span style="flex:1;min-width:0'+(t.done?';text-decoration:line-through':'')+'">'+(t.category&&String(t.title||'').indexOf('['+t.category+']')!==0?'['+esc(t.category)+'] ':'')+esc(t.title||'')+'</span>'+p+'</div>';
   }else{
    tot+=(o.amount||0);
    var isPaid=(o.paid||(typeof billStatus==='function'&&(function(){var st=billStatus(o,_t0);return st==='paid'||st==='auto_paid';})()));
@@ -645,7 +645,7 @@ body+='<div onclick="dashCalShow('+tidx+')" style="cursor:pointer;display:flex;a
  +'<span style="flex:none;width:54px;text-align:center">'+(function(){var P=function(tx,c,bg){return '<span style="display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:999px;color:'+c+';background:'+bg+';white-space:nowrap">'+tx+'</span>';};
    if(t.done)return P(t.due_time?esc(String(t.due_time).slice(0,5)):(t.deadline_mode==='asap'?'ASAP':'\ud83d\udcc5'),'var(--text3)','var(--bg3,rgba(0,0,0,.05))');
    if(ovd)return P('Overdue','#b91c1c','rgba(220,38,38,.14)');if(t.deadline_mode==='asap')return P('ASAP','#c2410c','rgba(249,115,22,.16)');if(t.due_time)return P(esc(String(t.due_time).slice(0,5)),'#1d4ed8','rgba(59,130,246,.14)');return P('\ud83d\udcc5 \u0e27\u0e31\u0e19\u0e19\u0e35\u0e49','#475569','rgba(100,116,139,.13)');})()+'</span>'
- +'<span style="flex:1;min-width:0;white-space:normal;word-break:break-word'+(t.done?';text-decoration:line-through'+(t.cancelled?';font-style:italic':''):'')+'">'+(ovd?'\u26a0\ufe0f ':'')+esc(t.title||'')+(t.category?' <span style="font-size:10px;color:var(--text3)">'+esc(t.category)+'</span>':'')+'</span>'+_tp
+ +'<span style="flex:1;min-width:0;white-space:normal;word-break:break-word'+(t.done?';text-decoration:line-through'+(t.cancelled?';font-style:italic':''):'')+'">'+(ovd?'\u26a0\ufe0f ':'')+(t.category&&String(t.title||'').indexOf('['+t.category+']')!==0?'['+esc(t.category)+'] ':'')+esc(t.title||'')+'</span>'+_tp
  +'<span style="flex:none;color:var(--text3)">\u203a</span></div>';
 });
 }
@@ -769,3 +769,10 @@ tab.appendChild(el); // re-append in layout order (moves to end each time → fi
 // Keep the period banner at the very top.
 if(anchor)tab.insertBefore(anchor,tab.firstChild);
 }
+
+// one-time: strip leading "[category] " typed into task titles (category now auto-prefixed in calendar)
+(function(){var n=0,t=setInterval(function(){if(++n>100){clearInterval(t);return;}if(!window.D||!Array.isArray(D.todos))return;clearInterval(t);
+try{if(localStorage.getItem('cm_mig_todo_catprefix')==='1')return;}catch(e){}
+var c=0;D.todos.forEach(function(x){if(!x||!x.category)return;var p='['+x.category+']',s=String(x.title||'');if(s.indexOf(p)===0){x.title=s.slice(p.length).replace(/^\s+/,'');c++;}});
+try{localStorage.setItem('cm_mig_todo_catprefix','1');}catch(e){}
+if(c){try{saveD();}catch(e){}try{renderDashCalendar();}catch(e){}console.log('[CashMan] removed [category] prefix from '+c+' task(s)');}},300);})();

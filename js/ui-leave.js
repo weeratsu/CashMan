@@ -6,7 +6,12 @@
   // Nov 13 2026: leave types are user-managed (Leave settings) — D.leave_types = [{id, name, icon}], records link by id
   var DEF_TYPES = [['vacation', 'ลาพักร้อน', '🏖️'], ['sick', 'ลาป่วย', '🤒'], ['personal', 'ลากิจ', '📋'], ['other', 'ลาอื่น ๆ', '📝']];
   function types() { if (!window.D) return DEF_TYPES; if (!Array.isArray(D.leave_types) || !D.leave_types.length) D.leave_types = DEF_TYPES.map(function (t) { return { id: t[0], name: t[1], icon: t[2] }; });
-    return D.leave_types.map(function (t) { return [t.id, t.name, t.icon || '📝']; }); }
+    var DE = { vacation: 'annual', sick: 'sick', personal: 'business' }; D.leave_types.forEach(function (t) { if (t.eet === undefined) t.eet = DE[t.id] || ''; });
+    return D.leave_types.map(function (t) { return [t.id, t.name, t.icon || '📝', t.eet || '']; }); }
+  // Eetime accrual group per leave type (link by id, never by name) — used by ui-leavebal.js
+  var EET = [['', '— ไม่ผูก —'], ['annual', 'Annual'], ['sick', 'Sick'], ['business', 'Business'], ['compassionate', 'Compassionate'], ['marriage', 'Marriage'], ['volunteer', 'Volunteer']];
+  window.lvEetOf = function (typeId) { var t = (window.D && D.leave_types || []).find(function (x) { return x.id === typeId; }); return (t && t.eet) || ''; };
+  window.lvTypeOfEet = function (g) { var t = (window.D && D.leave_types || []).find(function (x) { return x.eet === g; }); return t ? t.id : ''; };
   var TYPES = DEF_TYPES;  // replaced by types() at use time
   var KINDS = [['full', 'เต็มวัน'], ['am', 'ครึ่งวันเช้า'], ['pm', 'ครึ่งวันบ่าย'], ['hours', 'รายชั่วโมง']];
   function L() { if (!window.D) return []; if (!Array.isArray(D.leaves)) D.leaves = []; return D.leaves; }
@@ -127,11 +132,13 @@
   window.leaveDays = daysOf;
   var _lyr = String(new Date().getFullYear()), _lty = '';
   function f2(n) { return (Math.round(n * 100) / 100).toString(); }
+  var _lsd = -1; window.lvSortDate = function () { _lsd = -_lsd; renderLeave(); };
   function renderLeave() {
     var el = document.getElementById('leave-content'); if (!el || !window.D) return;
     var c = cfg(), all = L().slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
     var years = {}; all.forEach(function (l) { years[String(l.date).slice(0, 4)] = 1; }); years[_lyr] = 1;
     var inY = all.filter(function (l) { return String(l.date).slice(0, 4) === _lyr; }), rows = inY.filter(function (l) { return !_lty || l.type === _lty; });
+    rows = rows.slice().sort(function (x, y) { var k = String(x.date).localeCompare(String(y.date)) || String(x.to || x.date).localeCompare(String(y.to || y.date)); return k * _lsd; });
     var used = {}; inY.forEach(function (l) { used[l.type] = (used[l.type] || 0) + daysOf(l); });
     var pill = function (on, txt, js) { return '<button onclick="' + js + '" style="font-size:11px;padding:3px 12px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--primary)' : 'var(--border)') + ';background:' + (on ? 'color-mix(in srgb, var(--primary) 14%, transparent)' : 'transparent') + ';color:' + (on ? 'var(--primary)' : 'var(--text)') + ';font-weight:' + (on ? 700 : 500) + '">' + txt + '</button>'; };
     var h = '<div class="card"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0"><i class="fa-solid fa-umbrella-beach"></i> Leave Summary</h2>' +
@@ -146,14 +153,14 @@
       }).join('') + '</div></div>';
     h += '<div class="card"><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center"><span style="font-size:9px;font-weight:700;color:var(--text3)">TYPE</span>' + pill(!_lty, 'All', "lvType('')") +
       types().map(function (t) { return pill(_lty === t[0], t[2] + ' ' + t[1], "lvType('" + t[0] + "')"); }).join('') + '</div>' +
-      '<table class="tbl"><thead><tr><th>วันที่</th><th>ประเภท</th><th>รูปแบบ</th><th class="r">วัน</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>' +
+      '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th style="cursor:pointer;user-select:none" onclick="lvSortDate()" title="เรียงตามวันที่">วันที่ ' + (_lsd > 0 ? '▲' : '▼') + '</th><th>ประเภท</th><th>รูปแบบ</th><th class="r">วัน</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>' +
       (rows.map(function (l) { var t = T(l.type);
         return '<tr><td style="font-size:10px;white-space:nowrap">' + E(l.date) + (l.to ? ' → ' + E(l.to) : '') + '</td><td>' + t[2] + ' ' + E(t[1]) + '</td><td style="font-size:10px">' + E(K(l.kind)) + (l.kind === 'hours' ? ' · ' + E(l.start || '') + ' ' + E(l.hours) + ' ชม.' : '') + '</td>' +
           '<td class="r" style="font-family:var(--mono)">' + f2(daysOf(l)) + '</td><td style="font-size:10px">' + E(l.note || '') + '</td>' +
           '<td style="white-space:nowrap"><button class="btn btn-ghost" style="font-size:10px;padding:2px 7px;margin-right:4px" onclick="leaveEdit(\'' + l.id + '\')"><i class="fa-solid fa-pen"></i></button><button class="del-btn" onclick="leaveDel(\'' + l.id + '\')"><i class="fa-solid fa-trash"></i></button></td></tr>'; }).join('') ||
         '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:12px">ไม่มีวันลาในปี ' + E(_lyr) + '</td></tr>') +
       (rows.length ? '<tr style="font-weight:700;background:var(--bg3)"><td colspan="3">รวม ' + rows.length + ' รายการ</td><td class="r" style="font-family:var(--mono)">' + f2(rows.reduce(function (s, l) { return s + daysOf(l); }, 0)) + '</td><td colspan="2"></td></tr>' : '') +
-      '</tbody></table><div style="font-size:9px;color:var(--text3);margin-top:4px">เต็มวัน = นับเฉพาะวันทำงาน (ไม่นับเสาร์-อาทิตย์และวันหยุดในปฏิทิน) · ครึ่งวัน = 0.5 · รายชั่วโมง = ชั่วโมง ÷ ' + c.hours_per_day + '</div></div>';
+      '</tbody></table></div><div style="font-size:9px;color:var(--text3);margin-top:4px">เต็มวัน = นับเฉพาะวันทำงาน (ไม่นับเสาร์-อาทิตย์และวันหยุดในปฏิทิน) · ครึ่งวัน = 0.5 · รายชั่วโมง = ชั่วโมง ÷ ' + c.hours_per_day + '</div></div>';
     el.innerHTML = h;
   }
   window.renderLeave = renderLeave;
@@ -163,23 +170,24 @@
     var c = cfg(), o = document.getElementById('lvs-ov'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'lvs-ov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10060;display:flex;align-items:center;justify-content:center;padding:16px';
     var dn = null; o.addEventListener('mousedown', function (e) { dn = e.target; }); o.addEventListener('mouseup', function (e) { if (dn === o && e.target === o) o.remove(); dn = null; });
-    o.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(440px,96vw);box-shadow:0 10px 40px rgba(0,0,0,.3)"><h3 style="margin:0 0 12px;font-size:14px"><i class="fa-solid fa-gear"></i> Leave setup</h3>' +
+    o.innerHTML = '<style>#lvs-ov input,#lvs-ov select{width:100%;min-width:0;box-sizing:border-box}@media(max-width:480px){#lvs-types [data-lt]{grid-template-columns:40px minmax(0,1fr) 28px!important}#lvs-types .lt-e,#lvs-types .lt-q{grid-column:2}}</style><div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(600px,96vw);max-height:92vh;overflow:auto;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.3)"><h3 style="margin:0 0 12px;font-size:14px"><i class="fa-solid fa-gear"></i> Leave setup</h3>' +
       '<div style="display:grid;gap:10px"><div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">ชั่วโมงทำงานต่อวัน</label><input id="lvs-h" type="number" min="1" step="0.5" class="inp" value="' + c.hours_per_day + '"></div>' +
-      '<div style="font-size:10px;font-weight:700;color:var(--text3)">ประเภทการลา · ไอคอน · ชื่อ · โควตาต่อปี (วัน, เว้นว่าง = ไม่จำกัด)</div><div id="lvs-types" style="display:grid;gap:6px">' +
-      types().map(function (t) { return tRow(t[0], t[2], t[1], c.quota[t[0]]); }).join('') + '</div>' +
+      '<div style="font-size:10px;font-weight:700;color:var(--text3)">ประเภทการลา · ไอคอน · ชื่อ · ผูก Eetime · โควตาต่อปี (วัน, เว้นว่าง = ไม่จำกัด)</div><div id="lvs-types" style="display:grid;gap:6px">' +
+      types().map(function (t) { return tRow(t[0], t[2], t[1], c.quota[t[0]], t[3]); }).join('') + '</div>' +
       '<button type="button" class="btn btn-ghost" style="font-size:11px;justify-self:start" onclick="lvAddType()"><i class="fa-solid fa-plus"></i> เพิ่มประเภท</button>' +
       '</div><div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button class="btn btn-ghost" id="lvs-no">Cancel</button><button class="btn btn-primary" id="lvs-yes">✓ Save</button></div></div>';
     document.body.appendChild(o);
     var ok = function () { var hv = parseFloat(document.getElementById('lvs-h').value); c.hours_per_day = hv > 0 ? hv : 8;
       var nt = [], q = {}; document.querySelectorAll('#lvs-types [data-lt]').forEach(function (r) { var id = r.getAttribute('data-lt'), nm = r.querySelector('.lt-n').value.trim(); if (!nm) return;
-        nt.push({ id: id, name: nm, icon: r.querySelector('.lt-i').value.trim() || '📝' }); var v = String(r.querySelector('.lt-q').value).trim(); if (v !== '') q[id] = parseFloat(v) || 0; });
+        nt.push({ id: id, name: nm, icon: r.querySelector('.lt-i').value.trim() || '📝', eet: r.querySelector('.lt-e').value }); var v = String(r.querySelector('.lt-q').value).trim(); if (v !== '') q[id] = parseFloat(v) || 0; });
       if (!nt.length) { var er = document.getElementById('lvs-h'); if (er) er.focus(); return; } D.leave_types = nt; c.quota = q;
       o.remove(); try { saveD(); } catch (e) { } renderLeave(); };
     document.getElementById('lvs-no').onclick = function () { o.remove(); }; document.getElementById('lvs-yes').onclick = ok;
     o.addEventListener('keydown', function (e) { if (e.key === 'Escape') o.remove(); if (e.key === 'Enter') { e.preventDefault(); ok(); } });
   };
-  function tRow(id, icon, name, q) { return '<div data-lt="' + E(id) + '" style="display:grid;grid-template-columns:44px 1fr 80px 28px;gap:6px;align-items:center">' +
+  function tRow(id, icon, name, q, eet) { return '<div data-lt="' + E(id) + '" style="display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,130px) 64px 28px;gap:6px;align-items:center">' +
     '<input class="inp lt-i" value="' + E(icon || '') + '" style="text-align:center"><input class="inp lt-n" value="' + E(name || '') + '" placeholder="ชื่อประเภท">' +
+    '<select class="sel lt-e" title="ผูกกับรหัสใน Eetime" style="font-size:11px">' + EET.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (eet || '') ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
     '<input class="inp lt-q" type="number" min="0" step="0.5" value="' + (q != null && q !== '' ? q : '') + '" placeholder="∞">' +
     '<button type="button" class="del-btn" title="ลบประเภท" onclick="lvDelType(this)"><i class="fa-solid fa-trash"></i></button></div>'; }
   window.lvAddType = function () { var b = document.getElementById('lvs-types'); if (!b) return; b.insertAdjacentHTML('beforeend', tRow('lt' + Date.now().toString(36), '📝', '', '')); var n = b.lastElementChild.querySelector('.lt-n'); if (n) n.focus(); };
@@ -197,7 +205,7 @@
       }
       if (!document.querySelector('.nav-subwrap[data-parent="todos"]')) {
         var w = document.createElement('div'); w.className = 'nav-subwrap'; w.setAttribute('data-parent', 'todos');
-        w.innerHTML = '<button class="nav-sub" data-tab="todos" data-sub="tasks"><span>Tasks</span></button><button class="nav-sub" data-tab="todos" data-sub="leave"><span>Leave</span></button>';
+        w.innerHTML = '<button class="nav-sub" data-tab="todos" data-sub="tasks"><span>Tasks</span></button><button class="nav-sub" data-tab="todos" data-sub="history"><span>History</span></button><button class="nav-sub" data-tab="todos" data-sub="leave"><span>Leave</span></button><button class="nav-sub" data-tab="todos" data-sub="balance"><span>Leave Balance</span></button>';
         nt.parentNode.insertBefore(w, nt.nextSibling);
       }
     } catch (e) { console.error('leave inj', e); }
@@ -228,8 +236,16 @@
     if (!p) { p = document.createElement('div'); p.id = 'lv-pills'; p.style.cssText = 'display:flex;gap:6px;margin:0 0 8px'; tab.insertBefore(p, tab.firstChild); }
     var b = function (k, t) { var on = _sub === k; return '<button onclick="lvShowSub(\'' + k + '\')" style="font-size:11px;padding:4px 14px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--primary)' : 'var(--border)') +
       ';background:' + (on ? 'color-mix(in srgb, var(--primary) 14%, transparent)' : 'transparent') + ';color:' + (on ? 'var(--primary)' : 'var(--text)') + ';font-weight:' + (on ? 700 : 500) + '">' + t + '</button>'; };
-    p.innerHTML = b('tasks', '<i class="fa-solid fa-list-check"></i> Tasks') + b('leave', '<i class="fa-solid fa-umbrella-beach"></i> Leave');
+    // all To-Do sub-pages rendered here at once (no late injection). Keep ids th-pill / lb-pill for ui-leavebal.js
+    var ids = { history: 'th-pill', balance: 'lb-pill' }, defs = [['tasks', 'fa-list-check', 'Tasks'], ['history', 'fa-clock-rotate-left', 'History'], ['leave', 'fa-umbrella-beach', 'Leave'], ['balance', 'fa-scale-balanced', 'Balance']];
+    defs.forEach(function (d) { var id = ids[d[0]] || ('lvp-' + d[0]), el = document.getElementById(id);
+      if (!el || el.parentNode !== p) { el = document.createElement('button'); el.id = id; p.appendChild(el); }
+      el.innerHTML = '<i class="fa-solid ' + d[1] + '"></i> ' + d[2]; });
+    defs.forEach(function (d) { p.appendChild(document.getElementById(ids[d[0]] || ('lvp-' + d[0]))); });
+    var lp = document.getElementById('lvp-tasks'); if (lp) lp.onclick = function () { lvShowSub('tasks'); }; var lv = document.getElementById('lvp-leave'); if (lv) lv.onclick = function () { lvShowSub('leave'); };
+    defs.forEach(function (d) { var el = document.getElementById(ids[d[0]] || ('lvp-' + d[0])), on = (_sub === d[0]); if (d[0] === 'history' || d[0] === 'balance') return;
+      el.style.cssText = 'font-size:11px;padding:4px 14px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--primary)' : 'var(--border)') + ';background:' + (on ? 'color-mix(in srgb, var(--primary) 14%, transparent)' : 'transparent') + ';color:' + (on ? 'var(--primary)' : 'var(--text)') + ';font-weight:' + (on ? 700 : 500); });
   }
   window.lvShowSub = function (s) { showSub(s); };
-  setTimeout(pills, 300);
+  pills(); setTimeout(pills, 0);
 })();

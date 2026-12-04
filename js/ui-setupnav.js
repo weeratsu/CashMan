@@ -81,5 +81,7 @@
   }
   setInterval(function () {
     try { if (ensurePanels()) { buildNav(); var cur = localStorage.getItem(KEY) || 'profile'; var e = panel(cur); if (e && e.style.display === 'none' && document.querySelector('.cmsn-tab.active') == null) show(cur); } } catch (e) { console.warn('setupnav', e); }
+    // v3 (Dec 4 2026): Holidays panel moved under Dashboard & Calendar is only filled when the OLD 'holiday' sub-tab opened → render it here when visible & empty
+    try { var hb = document.getElementById('holiday-body'); if (hb && hb.offsetParent !== null && !hb.children.length && typeof window.renderHolidays === 'function') window.renderHolidays(); } catch (e) { console.warn('setupnav holidays', e); }
   }, 700);
 })();

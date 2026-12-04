@@ -18,7 +18,7 @@ function setTodoSearch(v){ _todoSearch=_todoNorm(v).trim(); clearTimeout(_todoSe
 function clearTodoSearch(){ _todoSearch=''; var el=document.getElementById('todo-search'); if(el) el.value=''; _todoFrozen=null; _todoTouched={}; renderTodos(); }
 window.setTodoSearch=setTodoSearch; window.clearTodoSearch=clearTodoSearch;    // '' = all categories; else a category name (combines with status filter)
 function setTodoCatFilter(v){_todoFrozen=null;_todoTouched={};_todoCatFilter=v||'';renderTodos();}
-var _todoHistOpen=false;  // collapsible completion-history section (persist across re-renders)
+var _todoHistOpen=true; var _todoSub='tasks'; function todoShowSub(v){_todoSub=v;renderTodos();}  // collapsible completion-history section (persist across re-renders)
 function toggleTodoHist(){_todoHistOpen=!_todoHistOpen;renderTodos();}
 var _todoCatOpen=false;  // collapsible category-summary section (persist across re-renders)
 function toggleTodoCat(){_todoCatOpen=!_todoCatOpen;renderTodos();}
@@ -658,6 +658,7 @@ h+='</tbody></table></div>';
 
 h+='<p class="text-muted" style="font-size:9px;margin-top:8px">\ud83d\udca1 Recurring tasks roll forward to the next occurrence when you complete them (no duplicate rows). To-Dos are for <b>actions</b> \u2014 anything with an amount that moves your balance belongs in Bills &amp; Plans instead.</p>';
 h+='</div>';
+h='<div style="display:'+(_todoSub==='history'?'none':'')+'">'+h+'</div><div style="display:'+(_todoSub==='history'?'':'none')+'">';
 // ===== Completion History (collapsible) =====
 var log=(D.todo_log||[]).slice().sort(function(a,b){return (b.done_date||'').localeCompare(a.done_date||'');});
 h+='<div class="card" style="margin-top:12px">';
@@ -677,7 +678,7 @@ h+='<tr><td style="min-width:220px;white-space:normal;word-break:normal;overflow
 });
 h+='</tbody></table></div>';
 }
-h+='</div></div>';
+h+='</div></div></div>';
 el.innerHTML=h;_todoRO();
 }
 
