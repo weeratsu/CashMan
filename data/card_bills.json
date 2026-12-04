@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-02T11:15:46",
+ "generated_at": "2026-12-04T11:14:30",
  "bills": [
   {
    "card": "BAY AIA Visa Platinum",
@@ -361,13 +361,13 @@
    "payments": [
     {
      "amount": 2907.0,
-     "paid_at": "2023-08-05",
-     "ref": "next-statement",
+     "paid_at": "2023-07-07T13:32:23",
+     "ref": "013188133223CPM03752",
      "carry": false
     }
    ],
    "paid_total": 2907.0,
-   "paid_date": "2023-08-05",
+   "paid_date": "2023-07-07T13:32:23",
    "paid_full": true,
    "remaining": 0.0
   },
@@ -392,13 +392,13 @@
    "payments": [
     {
      "amount": 3625.0,
-     "paid_at": "2023-09-05",
-     "ref": "next-statement",
+     "paid_at": "2023-08-06T16:32:57",
+     "ref": "013218163257APM06195",
      "carry": false
     }
    ],
    "paid_total": 3625.0,
-   "paid_date": "2023-09-05",
+   "paid_date": "2023-08-06T16:32:57",
    "paid_full": true,
    "remaining": 0.0
   },
@@ -423,13 +423,13 @@
    "payments": [
     {
      "amount": 617.0,
-     "paid_at": "2023-10-05",
-     "ref": "next-statement",
+     "paid_at": "2023-09-07T10:36:57",
+     "ref": "013250103657BPM09104",
      "carry": false
     }
    ],
    "paid_total": 617.0,
-   "paid_date": "2023-10-05",
+   "paid_date": "2023-09-07T10:36:57",
    "paid_full": true,
    "remaining": 0.0
   },
@@ -453,7 +453,13 @@
    "file": "G:\\My Drive\\Documents\\Bills\\Credit Card Statements\\KBank\\2023\\KBank_2023-09.pdf",
    "payments": [
     {
-     "amount": 1667.0,
+     "amount": 617.0,
+     "paid_at": "2023-10-06T14:28:27",
+     "ref": "013279142827APM08735",
+     "carry": false
+    },
+    {
+     "amount": 1050.0,
      "paid_at": "2023-11-05",
      "ref": "next-statement",
      "carry": false
