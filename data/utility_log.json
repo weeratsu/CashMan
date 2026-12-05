@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T18:35:42",
+  "generated_at": "2026-12-05T22:28:53",
   "bill_count": 81,
   "bills": [
     {
@@ -1884,7 +1884,14 @@
       "ca_no": "010961575",
       "installation": "68221246",
       "invoice_file": "[Invoice] 2026-12-03 - SIGN_24606243049.pdf",
-      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Electric Bills\\2026\\11 - November\\[Invoice] 2026-12-03 - SIGN_24606243049.pdf"
+      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Electric Bills\\2026\\11 - November\\[Invoice] 2026-12-03 - SIGN_24606243049.pdf",
+      "invoice_no": "24606243049",
+      "charge": 2791.51,
+      "paid_amount": 2986.92,
+      "paid_date": "2026-12-03",
+      "receipt_file": "[Receipt] 2026-12-05 - SIGN_O1200353133.pdf",
+      "receipt_path": "G:\\My Drive\\Documents\\Bills\\Electric Bills\\2026\\11 - November\\[Receipt] 2026-12-05 - SIGN_O1200353133.pdf",
+      "paid": true
     },
     {
       "utility": "water",
