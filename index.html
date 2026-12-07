@@ -288,7 +288,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <div class="nav-subwrap" data-parent="bills"><button class="nav-sub" data-tab="bills" data-sub="recurring"><span>Recurring</span></button><button class="nav-sub" data-tab="bills" data-sub="installments"><span>Installments</span></button><button class="nav-sub" data-tab="bills" data-sub="planned"><span>Planned</span></button><button class="nav-sub" data-tab="bills" data-sub="cardbills"><span>Card Bills</span></button><button class="nav-sub" data-tab="bills" data-sub="utilities"><span>Utilities</span></button></div>
 <button class="nav-tab" data-tab="billreminder" title="Bills Reminder"><i class="fa-solid fa-bell"></i><span>Bills Reminder</span></button>
 <button class="nav-tab" data-tab="creditcards" title="Credit Cards"><i class="fa-solid fa-credit-card"></i><span>Credit Cards</span></button>
-<div class="nav-subwrap" data-parent="creditcards"><button class="nav-sub" data-tab="creditcards" data-sub="overview"><span>Overview</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccsummary"><span>Card Summary</span></button><button class="nav-sub" data-tab="creditcards" data-sub="cctxns"><span>Card Transactions</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccdata"><span>Card Data (raw)</span></button></div>
+<div class="nav-subwrap" data-parent="creditcards"><button class="nav-sub" data-tab="creditcards" data-sub="overview"><span>Overview</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccsummary"><span>Card Summary</span></button><button class="nav-sub" data-tab="creditcards" data-sub="cctxns"><span>Card Transactions</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccdata"><span>Card Data (raw)</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccguide"><span>Card Data Guide</span></button></div>
 <div class="nav-group">Planning</div>
 <button class="nav-tab" data-tab="todos" title="To-Do"><i class="fa-solid fa-list-check"></i><span>To-Do</span></button>
 <button class="nav-tab" data-tab="wishlist" title="Wishlist"><i class="fa-solid fa-star"></i><span>Wishlist</span></button>
@@ -336,7 +336,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <div id="cc-overview" class="sub-panel active"><div id="creditcards-content"></div></div>
 <div id="cc-ccsummary" class="sub-panel"><div class="card"><p class="muted" style="font-size:10px;margin:0 0 6px">สรุปบิลบัตรเครดิตต่อใบ/งวด — ยกมา/รูดใหม่/บิลรวม/จ่าย/ค้าง · คลิกงวดเพื่อดู transaction</p><div id="cardsummary-content"></div></div></div>
 <div id="cc-cctxns" class="sub-panel"><div class="card"><p class="muted" style="font-size:10px;margin:0 0 6px">รายการ transaction รายรายการของบัตรเครดิต (D.card_txns) — อ่าน-อย่างเดียว กรองตามบัตร/งวดได้</p><div id="cardtxns-content"></div></div></div>
-<div id="cc-ccdata" class="sub-panel"><div class="card"><p class="muted" style="font-size:10px;margin:0 0 6px">ข้อมูลดิบจากหลังบ้าน (window.CARD_BILLS + D.cards) read-only</p><div id="carddata-content"></div></div></div>
+<div id="cc-ccguide" class="sub-panel"><div id="ccguide-body"></div></div><div id="cc-ccdata" class="sub-panel"><div class="card"><p class="muted" style="font-size:10px;margin:0 0 6px">ข้อมูลดิบจากหลังบ้าน (window.CARD_BILLS + D.cards) read-only</p><div id="carddata-content"></div></div></div>
 </div>
 
 <!-- ===== ACCOUNTS & WEALTH ===== -->
@@ -732,7 +732,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-brlayout.js?v=5"></script>
 <script src="js/ui-utiltabs.js?v=5"></script>
 <script src="js/ui-instdetail.js?v=10"></script>
-<script src="js/ui-instfilter.js?v=4"></script>
+<script src="js/ui-instfilter.js?v=5"></script>
 <script src="js/ui-instrowfix.js?v=1"></script>
 <script src="js/ui-statuspill.js?v=1"></script>
 <script src="js/ui-insttabs.js?v=2"></script>
@@ -774,6 +774,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-mobile.js?v=3"></script>
 <script src="js/ui-mptabs.js?v=1"></script>
 <script src="js/ui-savebar.js?v=3"></script>
+<script src="js/ui-ccguide.js?v=5"></script>
 <script src="js/ui-setupnav.js?v=3"></script>
 <script src="js/ui-periodview.js?v=19"></script>
 <script src="js/ui-navgroup.js?v=4"></script>

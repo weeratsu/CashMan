@@ -44,6 +44,10 @@
       if (i === 0 && !s._ifDef && /Planned Expenses/.test((card.querySelector('h2') || {}).textContent || '')) { s._ifDef = 1;
         var hasA = [].slice.call(s.options).some(function (o) { return o.value === 'active'; });
         if (hasA && !s.value) { s.value = 'active'; s.dispatchEvent(new Event('change', { bubbles: true })); } }
+      // v4 (Dec 7 2026): Installments → status defaults to "Active" once per page load
+      if (i === 0 && !window._ifInstDef && /^\s*Installments\s*$/.test((card.querySelector('h2') || {}).textContent || '')) { window._ifInstDef = 1;
+        var oa = [].slice.call(s.options).find(function (o) { return /^\s*active\s*$/i.test(o.text) || o.value === 'Active'; });
+        if (oa && s.selectedIndex === 0) { s.value = oa.value; s.dispatchEvent(new Event('change', { bubbles: true })); } }
       var k = 'k' + i; s._ifk = k; s.style.display = 'none';
       var cur = s.options[s.selectedIndex]; if (cur && s.selectedIndex > 0) act.push(chip(k, l[1], txt(cur)));
       var r = body.querySelector('.if-row[data-k="' + k + '"]');
@@ -53,7 +57,8 @@
         '<input class="inp if-q" data-k="' + k + '" list="if-dl-' + k + '" autocomplete="off" placeholder="🔍 พิมพ์ค้นหา' + l[1] + '…" style="font-size:11px;padding:3px 8px;width:200px">' +
         '<datalist id="if-dl-' + k + '">' + [].slice.call(s.options).slice(1).map(function (o) { return '<option value="' + E(txt(o)) + '"></option>'; }).join('') + '</datalist>';
       else h += [].slice.call(s.options).map(function (o, j) { return pill(o.value, j === 0 ? 'ทั้งหมด' : E(txt(o)), s.value === o.value); }).join('');
-      var foc = document.activeElement && r.contains(document.activeElement);   // don't redraw while typing
+      // v4 BUG FIX: a clicked pill keeps focus → row never redrew → highlight stuck on the first pill. Only skip while TYPING.
+      var foc = document.activeElement && document.activeElement.tagName === 'INPUT' && r.contains(document.activeElement);
       if (r._h !== h && !foc) { r.innerHTML = h; r._h = h; }
     });
     // Planned: "Show paid" checkbox (+ "n paid hidden" hint) → own row "แสดง"
