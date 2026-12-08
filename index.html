@@ -193,7 +193,7 @@ select.inp{font-size:11px;padding:2px 4px}
 /* Wide tables (Oct 8 2026): the scroll box is limited to the screen height, so its horizontal
    scrollbar is always visible at the bottom of the screen (no need to scroll down to find it).
    The sticky header stays visible while scrolling inside the box. Desktop + phone. */
-div[style*="overflow-x:auto"]{max-height:calc(100vh - 120px);overflow:auto!important;overscroll-behavior:contain}
+div[style*="overflow-x:auto"]{max-height:calc(100vh - 120px);overflow:auto!important}
 div[style*="overflow-x:auto"]::-webkit-scrollbar{height:12px;width:10px}
 div[style*="overflow-x:auto"]::-webkit-scrollbar-thumb{background:var(--border,#cbd5e1);border-radius:6px}
 </style>
@@ -285,7 +285,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <button class="nav-tab" data-tab="paytax" title="Payroll & Tax"><i class="fa-solid fa-money-check-dollar"></i><span>Payroll &amp; Tax</span></button>
 <div class="nav-subwrap" data-parent="paytax"><button class="nav-sub" data-tab="paytax" data-sub="payroll-setup"><span>Payroll Setup</span></button><button class="nav-sub" data-tab="paytax" data-sub="monthly-earn"><span>Monthly Earnings</span></button><button class="nav-sub" data-tab="paytax" data-sub="monthly-plan"><span>Monthly Planning</span></button><button class="nav-sub" data-tab="paytax" data-sub="tax-calc"><span>Tax Calculator</span></button><button class="nav-sub" data-tab="paytax" data-sub="tax-exempt"><span>Tax Exemptions</span></button><button class="nav-sub" data-tab="paytax" data-sub="other-income"><span>50 Tawi</span></button></div>
 <button class="nav-tab" data-tab="bills" title="Bills & Plans"><i class="fa-solid fa-receipt"></i><span>Bills &amp; Plans</span></button>
-<div class="nav-subwrap" data-parent="bills"><button class="nav-sub" data-tab="bills" data-sub="recurring"><span>Recurring</span></button><button class="nav-sub" data-tab="bills" data-sub="installments"><span>Installments</span></button><button class="nav-sub" data-tab="bills" data-sub="planned"><span>Planned</span></button><button class="nav-sub" data-tab="bills" data-sub="cardbills"><span>Card Bills</span></button><button class="nav-sub" data-tab="bills" data-sub="utilities"><span>Utilities</span></button></div>
+<div class="nav-subwrap" data-parent="bills"><button class="nav-sub" data-tab="bills" data-sub="recurring"><span>Recurring</span></button><button class="nav-sub" data-tab="bills" data-sub="installments"><span>Installments</span></button><button class="nav-sub" data-tab="bills" data-sub="planned"><span>Planned</span></button><button class="nav-sub" data-tab="bills" data-sub="cardbills"><span>Card Bills</span></button><button class="nav-sub" data-tab="bills" data-sub="utilities"><span>Utilities</span></button><button class="nav-sub" data-tab="bills" data-sub="inspay"><span>Insurance Payments</span></button></div>
 <button class="nav-tab" data-tab="billreminder" title="Bills Reminder"><i class="fa-solid fa-bell"></i><span>Bills Reminder</span></button>
 <button class="nav-tab" data-tab="creditcards" title="Credit Cards"><i class="fa-solid fa-credit-card"></i><span>Credit Cards</span></button>
 <div class="nav-subwrap" data-parent="creditcards"><button class="nav-sub" data-tab="creditcards" data-sub="overview"><span>Overview</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccsummary"><span>Card Summary</span></button><button class="nav-sub" data-tab="creditcards" data-sub="cctxns"><span>Card Transactions</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccdata"><span>Card Data (raw)</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccguide"><span>Card Data Guide</span></button></div>
@@ -294,7 +294,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <button class="nav-tab" data-tab="wishlist" title="Wishlist"><i class="fa-solid fa-star"></i><span>Wishlist</span></button>
 <div class="nav-group">Wealth &amp; Future</div>
 <button class="nav-tab" data-tab="accounts" title="Accounts &amp; Wealth"><i class="fa-solid fa-sack-dollar"></i><span>Accounts &amp; Wealth</span></button>
-<div class="nav-subwrap" data-parent="accounts"><button class="nav-sub" data-tab="accounts" data-sub="acctlist"><span>Accounts</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctbal"><span>Balances</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctint"><span>Interest</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctfx"><span>FX Rates</span></button></div>
+<div class="nav-subwrap" data-parent="accounts"><button class="nav-sub" data-tab="accounts" data-sub="acctlist"><span>Accounts</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctbal"><span>Balances</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctint"><span>Interest</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctfx"><span>FX Rates</span></button><button class="nav-sub" data-tab="accounts" data-sub="acctins"><span>Insurance</span></button></div>
 <button class="nav-tab" data-tab="assets" title="Assets"><i class="fa-solid fa-piggy-bank"></i><span>Assets</span></button>
 <button class="nav-tab" data-tab="retirement" title="Retirement"><i class="fa-solid fa-umbrella-beach"></i><span>Retirement</span></button>
 <div class="nav-subwrap" data-parent="retirement"><button class="nav-sub" data-tab="retirement" data-sub="setup"><span>Scenario Setup</span></button><button class="nav-sub" data-tab="retirement" data-sub="assets"><span>Pension & Funds</span></button><button class="nav-sub" data-tab="retirement" data-sub="calc"><span>Severance Calculator</span></button><button class="nav-sub" data-tab="retirement" data-sub="summary"><span>Summary</span></button></div>
@@ -346,6 +346,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <div id="acct-bal" class="sub-panel"><div id="an-balances-body"></div></div>
 <div id="acct-int" class="sub-panel"><div id="acct-int-body"></div></div>
 <div id="acct-fx" class="sub-panel"><div id="setup-fx-body"></div></div>
+<div id="acct-ins" class="sub-panel"><div id="ins-body"></div></div>
 </div>
 
 <!-- ===== ANALYSIS ===== -->
@@ -704,7 +705,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 </div><!-- /.main -->
 
 <script>try{window.__cmBootLM=(JSON.parse(localStorage.getItem('cashflow_v5')||'null')||{}).last_modified||'';}catch(e){window.__cmBootLM='';}</script>
-<script src="js/ui-perf.js?v=1"></script>
+<script src="js/ui-perf.js?v=4"></script>
 <script src="js/data.js?v=323"></script>
 <script src="js/ui-confirm.js?v=2"></script>
 <script src="js/unified.js?v=13"></script>
@@ -775,6 +776,9 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-mptabs.js?v=1"></script>
 <script src="js/ui-savebar.js?v=3"></script>
 <script src="js/ui-ccguide.js?v=5"></script>
+<script src="js/ui-fxwm.js?v=2"></script>
+<script src="js/ui-inspay.js?v=23"></script>
+<script src="js/ui-insurance.js?v=23"></script>
 <script src="js/ui-setupnav.js?v=3"></script>
 <script src="js/ui-periodview.js?v=19"></script>
 <script src="js/ui-navgroup.js?v=4"></script>
@@ -804,7 +808,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/app.js?v=298"></script>
 <script src="../WRHub/shared/pull-refresh.js?v=2" onerror="var s=document.createElement('script');s.src='js/pull-refresh.js?v=2';document.body.appendChild(s);"></script>
 <script src="../WRHub/shared/table-fit.js?v=3" onerror="var s=document.createElement('script');s.src='js/table-fit.js?v=3';document.body.appendChild(s);"></script>
-<script src="js/table-search.js?v=4"></script>
+<script src="js/table-search.js?v=5"></script>
 <script src="js/ui-tablesort.js?v=1"></script>
 
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous" onerror="console.warn('CDN failed: xlsx.full.min.js')"></script>
@@ -825,5 +829,6 @@ if(!_draw()){var _n=0,_t=setInterval(function(){_n++;if(_draw()||_n>40)clearInte
   document.title='CashMan v'+sh;
 }catch(e){} })();
 </script>
+<script src="js/scroll-chain.js?v=1"></script>
 </body>
 </html>

@@ -12,7 +12,7 @@
   +'.ts-bar input:focus{outline:2px solid var(--primary,#3b82f6);outline-offset:-1px}'
   +'.ts-bar .ts-x{position:absolute;left:214px;border:0;background:none;font-size:15px;color:var(--text3,#94a3b8);cursor:pointer;display:none}'
   +'.ts-bar.on .ts-x{display:block}.ts-bar .ts-n{font-size:11px;color:var(--text3,#94a3b8)}'
-  +'.ts-hide{display:none!important}';
+  +'.ts-hide{display:none!important}.ts-bar input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}.ts-bar input::-ms-clear{display:none}';
  (document.head||document.documentElement).appendChild(st);
  function norm(x){ return String(x==null?'':x).toLowerCase(); }
  function rowText(tr){

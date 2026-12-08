@@ -1,4 +1,4 @@
-// ui-perf.js v1 (Dec 1 2026) — global performance guard for the many add-on pollers (setInterval-based UI patches).
+// ui-perf.js v2 (Dec 1 2026) — global performance guard for the many add-on pollers (setInterval-based UI patches).
 // Load FIRST (before other js/ui-*.js). It wraps window.setInterval so that every polling callback:
 //   1) does nothing while the browser tab is hidden (document.hidden),
 //   2) does nothing while the user is typing in an input/textarea/select (avoids redraw-while-typing jank),
@@ -10,7 +10,9 @@
   function busy() {
     if (document.hidden) return true;
     var a = document.activeElement;
-    return !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.type !== 'checkbox' && a.type !== 'radio' && a.type !== 'button');
+    if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.tagName === 'SELECT') && a.type !== 'checkbox' && a.type !== 'radio' && a.type !== 'button') return true;
+    // v2 (Dec 8 2026): a popup/overlay is open → background pages don't need redrawing (was causing lag in popups)
+    return !!document.querySelector('body > div[style*="position: fixed"][style*="inset: 0"], body > div[style*="position:fixed"][style*="inset:0"], .modal-overlay.show, .modal.show');
   }
   window.setInterval = function (fn, ms) {
     if (typeof fn !== 'function' || !(+ms < 2000)) return _si.apply(window, arguments);
