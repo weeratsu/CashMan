@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-08T11:10:33",
+ "generated_at": "2026-12-09T14:56:27",
  "bills": [
   {
    "card": "BAY AIA Visa Platinum",
@@ -3807,13 +3807,13 @@
    "payments": [
     {
      "amount": 2667.41,
-     "paid_at": "2026-11-10",
+     "paid_at": "2026-12-05",
      "ref": "next-statement",
      "carry": false
     }
    ],
    "paid_total": 2667.41,
-   "paid_date": "2026-11-10",
+   "paid_date": "2026-12-05",
    "paid_full": true,
    "remaining": 0.0
   },
@@ -3862,13 +3862,13 @@
    "payments": [
     {
      "amount": 2090.0,
-     "paid_at": "2026-11-10",
+     "paid_at": "2026-12-05",
      "ref": "next-statement",
      "carry": false
     }
    ],
    "paid_total": 2090.0,
-   "paid_date": "2026-11-10",
+   "paid_date": "2026-12-05",
    "paid_full": true,
    "remaining": 0.0
   },
