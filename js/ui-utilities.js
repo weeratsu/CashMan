@@ -29,14 +29,20 @@ function _utilData(){
 
 function _utilPills(sm){
   var L=[['all','All'],['electric','\u26a1 Electric'],['water','\ud83d\udca7 Water']], fs=sm?'11px':'12px', pd=sm?'3px 10px':'5px 12px';
-  return '<span style="display:inline-flex;gap:4px">'+L.map(function(x){ var on=_utilFilter===x[0];
+  // Dec 9 2026: 🏠 Home / All scope for the bills table + KPI cards (Home = minus the piggy-backed common-area part, from VillageMan split)
+  var sc=_utilScope(), S=[['home','\ud83c\udfe0 Home'],['all','All']];
+  var scope='<span style="display:inline-flex;gap:4px;margin-right:8px">'+S.map(function(x){ var on=sc===x[0];
+    return '<button type="button" onclick="setUtilScope(\''+x[0]+'\')" title="'+(x[0]==='home'?'ไม่รวมค่าไฟส่วนกลางที่พ่วงมา':'ยอดรวมทั้งบิล')+'" style="border:1px solid '+(on?'var(--primary,#3b82f6)':'var(--border,#d0d5e0)')+';background:'+(on?'var(--primary,#3b82f6)':'transparent')+';color:'+(on?'#fff':'var(--text2,#4a5068)')+';border-radius:999px;padding:'+pd+';font-size:'+fs+';font-weight:600;cursor:pointer">'+x[1]+'</button>'; }).join('')+'</span>';
+  return scope+'<span style="display:inline-flex;gap:4px">'+L.map(function(x){ var on=_utilFilter===x[0];
     return '<button type="button" onclick="setUtilFilter(\''+x[0]+'\')" style="border:1px solid '+(on?'var(--primary,#3b82f6)':'var(--border,#d0d5e0)')+';background:'+(on?'var(--primary,#3b82f6)':'transparent')+';color:'+(on?'#fff':'var(--text2,#4a5068)')+';border-radius:999px;padding:'+pd+';font-size:'+fs+';font-weight:600;cursor:pointer">'+x[1]+'</button>'; }).join('')+'</span>';
 }
 function setUtilFilter(v){_utilFilter=v||'all';renderUtilities();}
+function _utilScope(){ try{ return localStorage.getItem('cm_util_scope')||'all'; }catch(e){ return 'all'; } }
+function setUtilScope(v){ try{ localStorage.setItem('cm_util_scope',v||'all'); }catch(e){} renderUtilities(); }
 function setUtilYear(v){_utilYear=v||'all';renderUtilities();}
 
 // group bills by period, applying the current filter
-function _utilBills(){
+function _utilBills(noScope){
   var bills=_utilData().bills.slice();
   if(_utilFilter!=='all') bills=bills.filter(function(b){return b.utility===_utilFilter;});
   if(_utilYear!=='all') bills=bills.filter(function(b){return (b.period||'').slice(0,4)===_utilYear;});
@@ -51,6 +57,13 @@ function _utilBills(){
     }
     return b;
   });
+  // Dec 9 2026: Home scope → electric bills show home part only (amount/units minus VillageMan central split). Display only.
+  if(!noScope&&_utilScope()==='home'){ var cm=(typeof _utilCentralMap==='function')?_utilCentralMap():{};
+    bills=bills.map(function(b){ var c=b.utility==='electric'&&cm[b.period]; if(!c) return b; var x=Object.assign({},b);
+      x._full_amount=b.amount; x._central_amount=c.amount;
+      if(b.amount!=null) x.amount=Math.round(((+b.amount||0)-(c.amount||0))*100)/100;
+      if(b.units!=null) x.units=Math.round(((+b.units||0)-(c.units||0))*100)/100;
+      x._homeOnly=true; return x; }); }
   return bills;
 }
 
@@ -129,7 +142,7 @@ function renderUtilities(){
 
   // ---- charts ----
   var charts='<div class="card"><h2><i class="fa-solid fa-chart-line"></i> Monthly utilities</h2><div id="util-opt-main" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:-4px 0 6px">'+_utilMainBar()+'</div><div id="util-chart-unit" class="chart-box"></div></div>'+
-    '<div class="card"><h2><i class="fa-solid fa-calendar-week"></i> Year-over-year (cost)</h2><div id="util-opt-yoy" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 6px">'+_utilYoyBar()+'</div><div id="util-chart-yoy" class="chart-box"></div></div>'+
+    '<div class="card"><h2><i class="fa-solid fa-calendar"></i> Year-over-year</h2><div id="util-opt-yoy" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 6px">'+_utilYoyBar()+'</div><div id="util-chart-yoy" class="chart-box"></div></div>'+
     '<div class="card"><h2><i class="fa-solid fa-sun"></i> Seasonal average (by month, all years)</h2><div id="util-opt-season" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:-4px 0 6px">'+_utilSeasonBar()+'</div><div id="util-chart-season" class="chart-box"></div><div id="util-season-tbl" style="overflow-x:auto;margin-top:6px"></div></div>';
 
   // ---- table ----
@@ -154,7 +167,10 @@ function renderUtilities(){
     var chev='<i class="fa-solid fa-chevron-'+(open?'down':'right')+'" style="font-size:8px;color:var(--text3);margin-right:5px"></i>';
     var row='<tr style="cursor:pointer" onclick="utilToggleRow(\''+key.replace(/'/g,"\\'")+'\')">'+
       '<td>'+chev+icon+' '+(b.period||'-')+'</td>'+
-      '<td class="r">\u0e3f'+fmt(b.amount||0)+'</td>'+
+      // Dec 9 2026: ▲ dearer / ▼ cheaper vs the previous month of the same utility (same Home/All scope)
+      '<td class="r">\u0e3f'+fmt(b.amount||0)+(function(){ var pv=bills.filter(function(x){ return x.utility===b.utility && x.period && x.period<b.period; }).sort(function(p,q){ return p.period<q.period?1:-1; })[0];
+        if(!pv||!(+pv.amount)||b.amount==null) return ''; var d=(+b.amount)-(+pv.amount), pc=d/(+pv.amount)*100; if(Math.abs(pc)<0.5) return ' <span title="ใกล้เคียงเดือนก่อน" style="color:var(--text3);font-size:9px">●</span>';
+        var up=d>0; return ' <span title="'+(up?'แพงขึ้น':'ถูกลง')+' ฿'+fmt(Math.abs(d))+' ('+(up?'+':'−')+Math.abs(pc).toFixed(0)+'%) เทียบ '+pv.period+'" style="font-size:9px;font-weight:700;color:'+(up?'var(--error,#dc2626)':'var(--success,#16a34a)')+'">'+(up?'▲':'▼')+Math.abs(pc).toFixed(0)+'%</span>'; })()+'</td>'+
       '<td class="r">'+(b.units!=null?b.units+' '+unitLbl:'-')+'</td>'+
       '<td class="r">'+(b.ft!=null?b.ft:'-')+'</td>'+
       '<td>'+(_utilIssueDate(b)?fmtDate(_utilIssueDate(b)):'-')+'</td>'+
@@ -260,7 +276,7 @@ function _utilExtras(data,name,color,yAxis,opt){
   return out;
 }
 function _utilPill(on,label,click){ return '<button type="button" onclick="'+click+'" style="border:1px solid '+(on?'var(--primary,#3b82f6)':'var(--border,#d0d5e0)')+';background:'+(on?'var(--primary,#3b82f6)':'transparent')+';color:'+(on?'#fff':'var(--text2,#4a5068)')+';border-radius:999px;padding:3px 11px;font-size:11px;font-weight:600;cursor:pointer">'+label+'</button>'; }
-function _utilMainOpt(){ var d={metric:'cost',electric:true,water:true,avg:false,trend:false,years:null,scope:'all',from:'',to:'',labels:false,yoyUtil:'all',yoyLabels:false}; try{ Object.assign(d,JSON.parse(localStorage.getItem('cm_util_main_opt')||'{}')); }catch(e){} return d; }
+function _utilMainOpt(){ var d={metric:'cost',electric:true,water:true,avg:false,trend:false,years:null,scope:'all',from:'',to:'',labels:false,yoyUtil:'all',yoyLabels:false,yoyScope:'all',yoyMetric:'cost'}; try{ Object.assign(d,JSON.parse(localStorage.getItem('cm_util_main_opt')||'{}')); }catch(e){} return d; }
 function _utilMainSave(o){ localStorage.setItem('cm_util_main_opt',JSON.stringify(o)); }
 function _utilRangeSel(o){ var ms=_utilMonthKeys(); if(!ms.length) return '';
   var opt=function(sel,first){ return ms.map(function(m){ return '<option value="'+m+'"'+(m===sel?' selected':'')+'>'+m+'</option>'; }).join(''); };
@@ -274,10 +290,15 @@ function _utilMainBar(){
     +'<span style="display:inline-flex;gap:4px">'+_utilPill(o.electric,'\u26a1 Electric',"utilMainSet('electric')")+_utilPill(o.water,'\ud83d\udca7 Water',"utilMainSet('water')")+'</span>'+sep
     +(window.VILLAGEMAN_DATA?('<span style="display:inline-flex;gap:4px" title="Electric only - split from VillageMan central readings">'+_utilPill(o.scope==='home','\ud83c\udfe0 Home',"utilMainSet('scope','home')")+_utilPill(o.scope==='central','\ud83c\udfd8\ufe0f Central',"utilMainSet('scope','central')")+_utilPill(o.scope==='all','All',"utilMainSet('scope','all')")+'</span>'+sep):'')+'<span style="display:inline-flex;gap:4px">'+_utilPill(o.avg,'Average',"utilMainSet('avg')")+_utilPill(o.trend,'Trend',"utilMainSet('trend')")+_utilPill(o.labels,'123',"utilMainSet('labels')")+'</span>'+sep+_utilRangeSel(o);
 }
-function utilMainSet(k,v){ var o=_utilMainOpt(); if(k==='metric') o.metric=v; else if(k==='scope') o.scope=v; else if(k==='from'||k==='to') o[k]=v; else if(k==='range'){ var ms=_utilMonthKeys(); o.to=''; o.from=v?ms[Math.max(0,ms.length-v)]:''; } else if(k==='yoyUtil') o.yoyUtil=v; else if(k==='labels'||k==='yoyLabels') o[k]=!o[k]; else { o[k]=!o[k]; if(!o.electric&&!o.water) o[k==='electric'?'water':'electric']=true; } _utilMainSave(o); var el=document.getElementById('util-opt-main'); if(el) el.innerHTML=_utilMainBar(); var ey=document.getElementById('util-opt-yoy'); if(ey) ey.innerHTML=_utilYoyBar(); _utilDrawCharts(); }
+function utilMainSet(k,v){ var o=_utilMainOpt(); if(k==='metric') o.metric=v; else if(k==='scope') o.scope=v; else if(k==='yoyScope') o.yoyScope=v; else if(k==='yoyMetric') o.yoyMetric=v; else if(k==='from'||k==='to') o[k]=v; else if(k==='range'){ var ms=_utilMonthKeys(); o.to=''; o.from=v?ms[Math.max(0,ms.length-v)]:''; } else if(k==='yoyUtil') o.yoyUtil=v; else if(k==='labels'||k==='yoyLabels') o[k]=!o[k]; else { o[k]=!o[k]; if(!o.electric&&!o.water) o[k==='electric'?'water':'electric']=true; } _utilMainSave(o); var el=document.getElementById('util-opt-main'); if(el) el.innerHTML=_utilMainBar(); var ey=document.getElementById('util-opt-yoy'); if(ey) ey.innerHTML=_utilYoyBar(); _utilDrawCharts(); }
 function _utilAllYears(){ var ys={}; _utilData().bills.forEach(function(b){ if(b.period) ys[b.period.slice(0,4)]=1; }); return Object.keys(ys).sort(); }
 function _utilYoySel(){ var all=_utilAllYears(), o=_utilMainOpt(); var y=(o.years&&o.years.length)?o.years.filter(function(x){return all.indexOf(x)>=0;}):all.slice(-3); return y.length?y:all.slice(-3); }
-function _utilYoyBar(){ var sel=_utilYoySel(), o=_utilMainOpt(), sep='<span style="width:1px;height:18px;background:var(--border,#d0d5e0)"></span>'; return _utilPill(o.yoyUtil==='all','All',"utilMainSet('yoyUtil','all')")+_utilPill(o.yoyUtil==='electric','\u26a1 Electric',"utilMainSet('yoyUtil','electric')")+_utilPill(o.yoyUtil==='water','\ud83d\udca7 Water',"utilMainSet('yoyUtil','water')")+_utilPill(o.yoyLabels,'123',"utilMainSet('yoyLabels')")+sep+_utilAllYears().map(function(y){ return _utilPill(sel.indexOf(y)>=0,y,"utilYoyToggle('"+y+"')"); }).join('')+'<span style="width:1px;height:18px;background:var(--border,#d0d5e0)"></span>'+_utilPill(false,'All',"utilYoyToggle('*')")+_utilPill(false,'Last 3',"utilYoyToggle('3')"); }
+function _utilYoyBar(){ var sel=_utilYoySel(), o=_utilMainOpt(), sep='<span style="width:1px;height:18px;background:var(--border,#d0d5e0)"></span>';
+  // Dec 9 2026: Home / Central / All for YoY (electric only — split from VillageMan), same as the other charts
+  var sc=window.VILLAGEMAN_DATA&&o.yoyUtil!=='water'?('<span style="display:inline-flex;gap:4px" title="Electric only - split from VillageMan central readings">'+_utilPill(o.yoyScope==='home','\ud83c\udfe0 Home',"utilMainSet('yoyScope','home')")+_utilPill(o.yoyScope==='central','\ud83c\udfd8\ufe0f Central',"utilMainSet('yoyScope','central')")+_utilPill(o.yoyScope==='all','All',"utilMainSet('yoyScope','all')")+'</span>'+sep):'';
+  // Dec 9 2026: ฿ cost / Usage (units) for YoY — 'All' (electric+water) makes no sense in units → shown per utility only
+  var mt='<span style="display:inline-flex;gap:4px">'+_utilPill(o.yoyMetric!=='units','\u0e3f Cost',"utilMainSet('yoyMetric','cost')")+_utilPill(o.yoyMetric==='units','Usage',"utilMainSet('yoyMetric','units')")+'</span>'+sep;
+  return mt+_utilPill(o.yoyUtil==='all','All',"utilMainSet('yoyUtil','all')")+_utilPill(o.yoyUtil==='electric','\u26a1 Electric',"utilMainSet('yoyUtil','electric')")+_utilPill(o.yoyUtil==='water','\ud83d\udca7 Water',"utilMainSet('yoyUtil','water')")+sep+sc+_utilPill(o.yoyLabels,'123',"utilMainSet('yoyLabels')")+sep+_utilAllYears().map(function(y){ return _utilPill(sel.indexOf(y)>=0,y,"utilYoyToggle('"+y+"')"); }).join('')+'<span style="width:1px;height:18px;background:var(--border,#d0d5e0)"></span>'+_utilPill(false,'All',"utilYoyToggle('*')")+_utilPill(false,'Last 3',"utilYoyToggle('3')"); }
 function utilYoyToggle(y){ var o=_utilMainOpt(), all=_utilAllYears(), sel=_utilYoySel();
   if(y==='*') sel=all.slice(); else if(y==='3') sel=all.slice(-3); else { var i=sel.indexOf(y); if(i>=0){ if(sel.length>1) sel.splice(i,1); } else sel.push(y); }
   o.years=sel.sort(); _utilMainSave(o); var el=document.getElementById('util-opt-yoy'); if(el) el.innerHTML=_utilYoyBar(); _utilDrawCharts(); }
@@ -333,7 +354,7 @@ function _utilSplitSeries(data,months,field,scope){
 function _utilDrawCharts(){
   if(typeof Highcharts==='undefined')return;
   var _sf=_utilFilter,_sy=_utilYear; _utilFilter='all'; _utilYear='all';
-  var bills=_utilBills(); _utilFilter=_sf; _utilYear=_sy;
+  var bills=_utilBills(true); _utilFilter=_sf; _utilYear=_sy;   // charts have their own Home/Central split
   var months=_utilMonthKeys();
 
   function series(utility,field){
@@ -365,18 +386,25 @@ function _utilDrawCharts(){
 
   // YoY chart — one line per year, x = month (1-12), y = total cost
   if(_utilChartYoY){try{_utilChartYoY.destroy()}catch(e){}}
-  var byYear={};
+  var byYear={}, _yoyCM=(typeof _utilCentralMap==='function')?_utilCentralMap():{};
   bills.forEach(function(b){
-    var _yu=_utilMainOpt().yoyUtil||'all'; if(!b.period||(_yu!=='all'&&b.utility!==_yu))return;var y=b.period.slice(0,4),m=parseInt(b.period.slice(5,7),10);
+    var _yo=_utilMainOpt(), _yu=_yo.yoyUtil||'all', _ys=_yo.yoyScope||'all', _yU=_yo.yoyMetric==='units';
+    if(_yU&&_yu==='all') _yu='electric';   // units can't be summed across kWh + m³
+    if(!b.period||(_yu!=='all'&&b.utility!==_yu))return;var y=b.period.slice(0,4),m=parseInt(b.period.slice(5,7),10);
+    // Dec 9 2026: Home/Central split for electric (water untouched); Central with no split month → skip (no false 0)
+    var _k=_yU?'units':'amount', _amt=+b[_k]||0; if(_yU&&b.units==null) return;
+    if(_ys!=='all'&&b.utility==='electric'){ var _c=(_yoyCM[b.period]||null);
+      if(_ys==='central'){ if(!_c) return; _amt=_c[_k]||0; } else if(_c) _amt=_amt-(_c[_k]||0); }
+    else if(_ys==='central') return;
     if(!byYear[y])byYear[y]=new Array(12).fill(null);
-    byYear[y][m-1]=(byYear[y][m-1]||0)+(b.amount||0);
+    byYear[y][m-1]=Math.round(((byYear[y][m-1]||0)+_amt)*100)/100;
   });
   var _ysel=_utilYoySel();
   var yoySeries=Object.keys(byYear).sort().filter(function(y){return _ysel.indexOf(y)>=0;}).map(function(y){return {name:y,data:byYear[y]};});
   _utilChartYoY=Highcharts.chart('util-chart-yoy',Object.assign({},common,{
     title:{text:null},
     xAxis:{categories:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],labels:{style:{color:txtColor,fontSize:'9px'}}},
-    yAxis:{title:{text:'\u0e3f',style:{color:txtColor}},labels:{style:{color:txtColor}}},
+    yAxis:{title:{text:(function(){ var o=_utilMainOpt(); if(o.yoyMetric!=='units') return '\u0e3f'; return o.yoyUtil==='water'?'m\u00b3':'kWh'; })(),style:{color:txtColor}},labels:{style:{color:txtColor}}},
     plotOptions:{series:{type:'spline'},spline:{lineWidth:2.5,marker:{radius:3},dataLabels:_utilDL(_utilMainOpt().yoyLabels,0)}},
     series:yoySeries.map(function(s){s.type='spline';return s;})
   }));
