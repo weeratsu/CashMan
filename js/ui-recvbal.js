@@ -11,7 +11,12 @@
   function bank(id) { var b = (D.banks || []).find(function (x) { return x.id === id; }); return (b && b.name) || id || ''; }
   function isIncome(key) { try { var t = new Date(), f = new Date(t.getFullYear() - 1, 0, 1), to = new Date(t.getFullYear() + 1, 11, 31);
     var base = String(key).split('::')[0], o = (billOccurrences(f, to) || []).find(function (x) { return x && typeof x.key === 'string' && (x.key === key || x.key.split('::')[0] === base); });
-    return !!(o && (o._income || o.info === 'receivable')); } catch (e) { return false; } }
+    // v3: receivables come from Planned (category "Receivable" / ie Income) as well as recurring income
+    var nm = (base.split('|')[1] || '').trim().toLowerCase(), pl = (D.planned || []).find(function (p) { return String(p.name || p.desc || '').trim().toLowerCase() === nm; });
+    var catN = function (c) { try { return String((typeof typeName === 'function' && typeName(c)) || c || ''); } catch (e) { return String(c || ''); } };
+    var inc = function (x) { return !!x && (x._income || x.direction === 'income' || /income|receiv/i.test(String(x.ie || x.io || x.kind_ie || '')) || /receiv|รับ/i.test(catN(x.type || x.category))); };
+    return inc(o) || inc(pl) || /receiv/i.test(String(o && (o.type || o.info) || '')); } catch (e) { return false; } }
+  window.rbIsIncome = isIncome;   // debug: rbIsIncome('<bill key>')
   function opts() { var o = []; (D.accounts || []).filter(function (a) { return a && !a.deleted && !a.closed && a.type !== 'loan'; }).forEach(function (a) {
     var nm = bank(a.bank) + ' · ' + (a.name || '');
     if (a.pockets && a.pockets.length) a.pockets.forEach(function (p) { o.push({ v: a.id + '|' + p.id, t: nm + ' › ' + (p.name || 'pocket'), last: D.recv_last === a.id + '|' + p.id }); });
@@ -71,10 +76,18 @@
     var last = parts[parts.length - 1], amt = +last.amount || 0, d = last.date || iso(); if (!(amt > 0)) return;
     if ((D.recv_bal || {})[key + '|' + d + '|' + amt]) return; ask(key, amt, d); }
   function hook() { var o = window.markRowPaid; if (typeof o !== 'function' || o._rb) return !!(o && o._rb);
-    var w = function (key) { var inc = isIncome(key); pend = null; var r = o.apply(this, arguments); if (!inc) return r;
+    // v3: remember the key of every Pay click (calendar calls billPayFromCal → markRowPaid)
+    var bc = window.billPayFromCal; if (typeof bc === 'function' && !bc._rb) { var wb = function (key) { window._rbLastKey = key; return bc.apply(this, arguments); }; wb._rb = 1; Object.keys(bc).forEach(function (p) { wb[p] = bc[p]; }); window.billPayFromCal = wb; }
+    var w = function (key) { window._rbLastKey = key; var inc = isIncome(key); pend = null; var r = o.apply(this, arguments); if (!inc) return r;
       var n = 0, seen = false, iv = setInterval(function () { var ov = document.getElementById('pp-ov');
         if (ov) { seen = true; inject(ov, key); if (++n > 3000) clearInterval(iv); return; }
         clearInterval(iv); setTimeout(function () { try { done(); } catch (e) { console.warn('recvbal', e); } }, 80); }, 60); return r; };
     w._rb = 1; Object.keys(o).forEach(function (p) { w[p] = o[p]; }); window.markRowPaid = w; return true; }
   var t = setInterval(function () { if (hook()) { /* keep watching: other add-ons may re-wrap later */ } }, 800);
+  // v3: calendar may hold an OLD reference to markRowPaid → also catch the popup directly (key comes from the hidden brpd_ input it reads)
+  new MutationObserver(function () { var ov = document.getElementById('pp-ov'); if (!ov || ov._rb || ov._rbChk) return; ov._rbChk = 1;
+    if (!/^\s*Pay\s*$/.test((ov.querySelector('h3') || {}).textContent || '')) return;
+    var ids = [].slice.call(document.querySelectorAll('input[id^="brpd_"]')).map(function (i) { return i.id.slice(5); });
+    var k = window._rbLastKey; if (!k) return; if (!isIncome(k)) return; inject(ov, k);
+    var n = 0, iv = setInterval(function () { if (document.getElementById('pp-ov')) { if (++n > 3000) clearInterval(iv); return; } clearInterval(iv); setTimeout(done, 80); }, 60); }).observe(document.body, { childList: true });
 })();
