@@ -13,7 +13,11 @@
   // show last loaded data immediately, then refresh from IPF in the background
   try { var _c = JSON.parse(localStorage.getItem('cm_inspay_cache') || 'null'); if (_c && _c.rows) { S.rows = _c.rows; S.at = new Date(_c.at); S.cached = 1; } } catch (e) { }
   if (!window.LM_SOURCES) { var sc = document.createElement('script'); sc.src = '../LegacyMan/js/config-sources.js'; sc.onerror = function () { }; document.head.appendChild(sc); }
-  function cfg() { var c = window.LM_SOURCES && window.LM_SOURCES.ipf; if (c && c.endpoint) return c; try { return JSON.parse(localStorage.getItem('cm_ipf_cfg') || 'null'); } catch (e) { return null; } }
+  // Dec 10 2026: phone / GitHub Pages has no local config file → remember the IPF connection inside CashMan data (D.ext_cfg, synced via your own Sheet)
+  function cfg() { var c = window.LM_SOURCES && window.LM_SOURCES.ipf;
+    if (c && c.endpoint) { try { if (window.D) { D.ext_cfg = D.ext_cfg || {}; if (!D.ext_cfg.ipf || D.ext_cfg.ipf.endpoint !== c.endpoint || D.ext_cfg.ipf.token !== c.token) { D.ext_cfg.ipf = { endpoint: c.endpoint, token: c.token }; saveD(); } } } catch (e) { } return c; }
+    if (window.D && D.ext_cfg && D.ext_cfg.ipf && D.ext_cfg.ipf.endpoint) return D.ext_cfg.ipf;
+    try { return JSON.parse(localStorage.getItem('cm_ipf_cfg') || 'null'); } catch (e) { return null; } }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function F(n) { return (+n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function iso(d) { var z = new Date(d.getTime() - d.getTimezoneOffset() * 6e4); return z.toISOString().slice(0, 10); }

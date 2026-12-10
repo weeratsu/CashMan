@@ -6,7 +6,11 @@
  */
 (function () {
   var DAYK = 'cm_fxwm_day';
-  function cfg() { var c = window.WM_SHEET; if (c && c.endpoint) return c; try { return JSON.parse(localStorage.getItem('cm_wm_cfg') || 'null'); } catch (e) { return null; } }
+  // Dec 10 2026: same as IPF — remember WealthMan connection in D.ext_cfg so phone / GitHub Pages can pull too
+  function cfg() { var c = window.WM_SHEET;
+    if (c && c.endpoint) { try { if (window.D) { D.ext_cfg = D.ext_cfg || {}; if (!D.ext_cfg.wm || D.ext_cfg.wm.endpoint !== c.endpoint || D.ext_cfg.wm.token !== c.token) { D.ext_cfg.wm = { endpoint: c.endpoint, token: c.token }; saveD(); } } } catch (e) { } return c; }
+    if (window.D && D.ext_cfg && D.ext_cfg.wm && D.ext_cfg.wm.endpoint) return D.ext_cfg.wm;
+    try { return JSON.parse(localStorage.getItem('cm_wm_cfg') || 'null'); } catch (e) { return null; } }
   // try to load WealthMan's local config (works when both apps sit side by side in G:\My Drive\Develop)
   if (!window.WM_SHEET) { var s = document.createElement('script'); s.src = '../WealthMan/js/config-sheet.js'; s.onerror = function () { }; document.head.appendChild(s); }
   function iso(d) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(d || '')); if (m) return m[0]; var x = new Date(d); return isNaN(x) ? '' : x.toISOString().slice(0, 10); }
