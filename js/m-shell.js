@@ -4,7 +4,9 @@
  * Screens: 🏠 Home · 🔔 Bills (ต้องจ่าย / ผ่อนอยู่) · 📅 Calendar (เดือน / รายปี) · 💰 Accounts · ☰ More
  */
 (function () {
-  var Q = location.search, on = (/[?&]m=1/.test(Q) || window.matchMedia('(max-width:768px)').matches) && localStorage.getItem('cm_full') !== '1' && !/[?&]m=0/.test(Q);
+  // v6: ?m=1 always forces mobile (and clears a remembered "full version" choice); ?m=0 forces full
+  var Q = location.search, force = /[?&]m=1/.test(Q); if (force) { try { localStorage.removeItem('cm_full'); } catch (e) { } }
+  var on = !/[?&]m=0/.test(Q) && (force || (window.matchMedia('(max-width:768px)').matches && localStorage.getItem('cm_full') !== '1'));
   // ---------- helpers ----------
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function F(n, d) { return (+n || 0).toLocaleString('en-US', { minimumFractionDigits: d == null ? 0 : d, maximumFractionDigits: d == null ? 0 : d }); }
@@ -19,7 +21,12 @@
   function cardName(c) { try { return ((window.cardResolve && cardResolve(c)) || {}).name || c || ''; } catch (e) { return c || ''; } }
   function bankName(id) { var b = (D.banks || []).find(function (x) { return x.id === id; }); return (b && b.name) || ''; }
   function catName(t) { try { return (typeof typeName === 'function' && typeName(t)) || t || 'อื่น ๆ'; } catch (e) { return t || 'อื่น ๆ'; } }
-  function occ(f, t) { try { return (billOccurrences(f, t) || []).filter(function (o) { return o && !o._surfaced; }); } catch (e) { console.warn('m occ', e); return []; } }
+  // v3 (Dec 11 2026): a card statement is only emitted when its PERIOD month is inside the window (BAY 2026-11 due 10/12 was
+  // missing from a Dec-only query). Ask a wider window like the main calendar does (±1 month), then keep items whose DUE is in range.
+  function occ(f, t) { try { var f0 = day0(f), t1 = new Date(t.getFullYear(), t.getMonth(), t.getDate(), 23, 59, 59), seen = {};
+    return (billOccurrences(new Date(f0.getFullYear(), f0.getMonth() - 1, 1), new Date(t1.getFullYear(), t1.getMonth() + 2, 0, 23, 59, 59)) || []).filter(function (o) {
+      if (!o || o._surfaced) return false; var d = asD(o.due); if (!d || d < f0 || d > t1) return false; var k = o.key || (o.name + '|' + iso(d)); if (seen[k]) return false; seen[k] = 1; return true; });
+  } catch (e) { console.warn('m occ', e); return []; } }
   function isInc(o) { return !!(o._income || o.direction === 'income'); }
   var S = { tab: localStorage.getItem('m_tab') || 'home', bill: 'due', cal: 'month', ym: null, yr: new Date().getFullYear(), selDay: null, open: {} };
   // ---------- CSS ----------
@@ -36,7 +43,7 @@
     '#mapp .cd .a{font-size:15px;font-weight:700;white-space:nowrap;text-align:right}' +
     '#mapp .bt{font-size:13px;font-weight:700;border:0;border-radius:999px;padding:9px 14px;background:#4a7aed;color:#fff;white-space:nowrap}#mapp .bt.g{background:#16a34a}#mapp .bt.l{background:var(--bg3,#eef0f4);color:var(--text2,#4a5068)}' +
     '#mapp .tg{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;display:inline-block}#mapp .tg.r{color:#dc2626;background:#fee2e2}#mapp .tg.o{color:#b45309;background:#fef3c7}#mapp .tg.g{color:#15803d;background:#dcfce7}#mapp .tg.b{color:#4a7aed;background:#eef2ff}' +
-    '#mapp .pl{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:2px 0 10px}#mapp .pl::-webkit-scrollbar{display:none}' +
+    '#mapp .pl{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}#mapp .pl::-webkit-scrollbar{display:none}' +
     '#mapp .pl button{flex:0 0 auto;font-size:13px;padding:7px 14px;border-radius:999px;border:1px solid var(--border,#e3e6ee);background:var(--bg2,#fff);color:var(--text2,#4a5068);font-family:inherit}#mapp .pl button.on{background:#4a7aed;color:#fff;border-color:#4a7aed;font-weight:700}' +
     '#mapp .nv{position:absolute;left:0;right:0;bottom:0;display:flex;background:var(--bg2,#fff);border-top:1px solid var(--border,#e3e6ee);padding:6px 0 calc(8px + env(safe-area-inset-bottom))}' +
     '#mapp .nv button{flex:1;border:0;background:none;font-size:11px;color:var(--text3,#7a8098);font-family:inherit;padding:2px 0}#mapp .nv button i{display:block;font-size:19px;margin-bottom:2px}#mapp .nv button.on{color:#4a7aed;font-weight:700}' +
@@ -46,13 +53,13 @@
     '#mapp .cal button{aspect-ratio:1;border:0;background:none;border-radius:10px;font-size:13px;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:inherit;padding:0}' +
     '#mapp .cal .h{font-size:11px;color:var(--text3,#7a8098);text-align:center;padding-bottom:2px}#mapp .cal .we{color:#dc2626}#mapp .cal .td{background:#4a7aed;color:#fff;font-weight:700}#mapp .cal .sl{outline:2px solid #4a7aed}#mapp .cal .ot{opacity:.3}' +
     '#mapp .dt{display:flex;gap:2px;margin-top:2px;height:5px}#mapp .dt i{width:5px;height:5px;border-radius:50%;background:#d97706}#mapp .dt i.r{background:#dc2626}#mapp .dt i.g{background:#16a34a}#mapp .dt i.k{background:#9aa0b0}' +
-    '#mapp .mo{background:var(--bg2,#fff);border:1px solid var(--border,#e3e6ee);border-radius:14px;padding:10px 12px;margin-bottom:7px}#mapp .mo.cur{border-color:#4a7aed}' +
+    '#mapp .mo{background:var(--bg2,#fff);border:1px solid var(--border,#e3e6ee);border-radius:14px;padding:10px 12px;margin-bottom:7px}#mapp .mo.cur{border:2px solid #4a7aed;box-shadow:0 0 0 3px rgba(74,122,237,.15)}' +
     '#mapp .mo .h{display:flex;align-items:center;gap:8px;font-size:14px}#mapp .mo .h b{width:44px}#mapp .mo .h .a{margin-left:auto;font-weight:700}' +
     '#mapp .br{height:5px;border-radius:4px;background:var(--bg3,#eef0f4);margin-top:6px;overflow:hidden}#mapp .br i{display:block;height:5px;background:#4a7aed}#mapp .mo.hi .br i{background:#dc2626}' +
     '#mapp .ct{display:flex;justify-content:space-between;font-size:13px;padding:7px 0 2px;border-top:1px solid var(--border,#e3e6ee);margin-top:7px;font-weight:600}' +
     '#mapp .it{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--text2,#4a5068);padding:3px 0 3px 10px}#mapp .it span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
     '#mapp .sm{display:flex;background:var(--bg2,#fff);border:1px solid var(--border,#e3e6ee);border-radius:14px;margin-bottom:10px}#mapp .sm div{flex:1;padding:9px 11px;font-size:11px;color:var(--text3,#7a8098)}#mapp .sm b{display:block;font-size:15px;color:var(--text,#1a1d27)}' +
-    '#mapp .em{text-align:center;color:var(--text3,#7a8098);font-size:13px;padding:24px 8px}' +
+    '#mapp .tdy{display:flex;align-items:center;gap:8px;margin:12px 0 4px;color:#4a7aed;font-size:12px;font-weight:700}#mapp .tdy:before,#mapp .tdy:after{content:"";flex:1;height:2px;background:#4a7aed;opacity:.35;border-radius:2px}#mapp .em{text-align:center;color:var(--text3,#7a8098);font-size:13px;padding:24px 8px}' +
     '#msheet{position:fixed;inset:0;z-index:2100;background:rgba(0,0,0,.4);display:flex;align-items:flex-end}#msheet>div{background:var(--bg2,#fff);color:var(--text,#1a1d27);width:100%;max-height:88dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:10px 16px calc(16px + env(safe-area-inset-bottom));font-family:"Noto Sans Thai",system-ui,sans-serif}' +
     '#msheet .hd{width:40px;height:4px;border-radius:4px;background:var(--border,#e3e6ee);margin:0 auto 12px}#msheet h3{margin:0 0 4px;font-size:17px}#msheet .f{font-size:12px;color:var(--text3,#7a8098);margin:12px 0 4px}' +
     '#msheet input,#msheet select{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--border,#e3e6ee);border-radius:12px;background:var(--bg,#f5f6f8);color:inherit;font-family:inherit}' +
@@ -70,7 +77,7 @@
   // ---------- data ----------
   function balTotal() { return (D.accounts || []).filter(function (a) { return a && !a.deleted && !a.closed && a.type !== 'loan' && (a.currency || 'THB') === 'THB'; }).reduce(function (s, a) { return s + (+a.balance || 0); }, 0); }
   function dueList() { var t = T(), f = new Date(t.getFullYear(), t.getMonth() - 2, 1), to = new Date(t.getFullYear(), t.getMonth() + 1, t.getDate() + 14);
-    return occ(f, to).filter(function (o) { return !o.paid && o.due && !(o.auto_pay && !isInc(o) && o.kind !== 'Card Statement' && days(o.due) < 0); })
+    return occ(f, to).filter(function (o) { return !o.paid && o.due && !((o.auto_pay || o.auto || o.auto_receive) && o.kind !== 'Card Statement' && days(o.due) < 0); })
       .sort(function (a, b) { return asD(a.due) - asD(b.due); }); }
   function periodEnd() { try { var c = (D.period_cutoffs || []).slice().sort(); var t = iso(T()); var nx = c.find(function (x) { return x > t; }); if (nx) return asD(nx); } catch (e) { }
     var t = T(), pd = +((D.profile || {}).payday) || 25; var e = new Date(t.getFullYear(), t.getMonth(), pd); if (e <= t) e = new Date(t.getFullYear(), t.getMonth() + 1, pd); return e; }
@@ -96,22 +103,29 @@
     (D.installments || []).forEach(function (x) { if (!x || !x.name || x.status === 'Finished') return;
       var n = parseInt(x.periods, 10) || 1, per = +x.per_period || (+x.total || 0) / n, d0 = +x.billing_day || +x.start_day || 1, done = 0, curI = -1, R = [];
       for (var k = 0; k < n; k++) { var m = new Date(+x.start_year, (+x.start_month || 1) - 1 + k, 1), d = new Date(m.getFullYear(), m.getMonth(), Math.min(d0, new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()));
-        R.push(d); if (d <= t) done++; else if (curI < 0) curI = k; }
+        R.push(d); }
+      // v2 (Dec 11 2026): "จ่ายแล้ว" = its card statement is PAID, not just "cut". Source 1: paid records I|name|kofn in D.bill_payments.
+      // Source 2 (no records): a period cut before the 1st of LAST month has surely been paid; last month's cut = this month's bill (orange).
+      var bp = D.bill_payments || {}, pre = 'I|' + x.name + '|', hi = 0;
+      Object.keys(bp).forEach(function (q) { if (q.indexOf(pre) !== 0 || !bp[q] || !bp[q].paid) return; var mm = /\|(\d+)of(\d+)/.exec(q.split('::')[0]); if (mm && +mm[1] > hi) hi = +mm[1]; });
+      var lim = new Date(t.getFullYear(), t.getMonth() - 1, 1), fb = R.filter(function (d) { return d < lim; }).length;
+      done = Math.min(n, Math.max(hi, fb));
+      curI = done < n && R[done] <= new Date(t.getFullYear(), t.getMonth() + 1, 0) ? done : -1;
       if (x.status === 'Planned') done = 0;
       out.push({ x: x, n: n, per: per, done: done, cur: curI, R: R, left: Math.max(0, (+x.total || per * n) - per * done) }); });
     return out.filter(function (z) { return z.done < z.n || z.x.status === 'Planned'; }); }
   function bills() { var h = '<div class="pl">' + [['due', 'ต้องจ่าย'], ['inst', 'ผ่อนอยู่'], ['card', 'ตามบัตร']].map(function (p) { return '<button data-bill="' + p[0] + '" class="' + (S.bill === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     if (S.bill === 'due') { var L = dueList(), g = { late: [], wk: [], later: [] };
       L.forEach(function (o) { var n = days(o.due); (n < 0 ? g.late : n <= 7 ? g.wk : g.later).push(o); });
-      return h + (g.late.length ? '<div class="sec">เลยกำหนด</div>' + g.late.map(billCard).join('') : '') + (g.wk.length ? '<div class="sec">7 วันข้างหน้า</div>' + g.wk.map(billCard).join('') : '') +
+      return h + (g.late.length ? '<div class="sec">เลยกำหนด</div>' + g.late.map(billCard).join('') : '') + '<div class="tdy"><span>● วันนี้ ' + T().getDate() + ' ' + TH[T().getMonth()] + '</span></div>' + (g.wk.length ? '<div class="sec">7 วันข้างหน้า</div>' + g.wk.map(billCard).join('') : '') +
         (g.later.length ? '<div class="sec">หลังจากนั้น</div>' + g.later.map(billCard).join('') : '') + (L.length ? '' : '<div class="em">ไม่มีบิลค้าง 🎉</div>'); }
     var I = insts(); S._il = I;
     if (S.bill === 'inst') { var tot = I.reduce(function (s, z) { return s + z.left; }, 0), mo = I.filter(function (z) { return z.cur >= 0 && z.x.status !== 'Planned'; }).reduce(function (s, z) { return s + z.per; }, 0);
       return h + '<div class="hero"><small>ยอดผ่อนคงเหลือทั้งหมด</small><div class="v">' + B(tot) + '</div><div class="s"><span>ต่อเดือนตอนนี้ ' + B(mo) + '</span><span>' + I.length + ' รายการ</span></div></div>' +
         (I.length ? I.map(function (z, i) { var x = z.x, pl = x.status === 'Planned';
           return '<div class="cd" data-inst="' + i + '" style="display:block"><div style="display:flex;gap:8px;align-items:baseline"><div class="n" style="flex:1;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + E(x.name) + '</div><div class="a">' + B(z.per) + '</div></div>' +
-            '<div class="d" style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3,#7a8098)"><span>' + E(cardName(x.card)) + ' · ' + (pl ? '<span class="tg b">⏳ Planned</span>' : 'งวด ' + Math.min(z.done + 1, z.n) + '/' + z.n) + '</span><span>' + (z.done === z.n - 1 && !pl ? '<span class="tg g">งวดสุดท้าย</span>' : 'เหลือ ' + B(z.left)) + '</span></div>' +
-            '<div class="pg">' + z.R.map(function (d, k) { return '<i class="' + (k < z.done ? 'p' : k === z.done && !pl ? 'n' : '') + '"></i>'; }).join('') + '</div></div>'; }).join('') : '<div class="em">ไม่มีรายการผ่อน</div>'); }
+            '<div class="d" style="display:flex;justify-content:space-between;font-size:12px;color:var(--text3,#7a8098)"><span>' + E(cardName(x.card)) + ' · ' + (pl ? '<span class="tg b">⏳ Planned</span>' : 'งวด ' + Math.min(z.done + 1, z.n) + '/' + z.n + (z.cur >= 0 ? ' · ตัด ' + dshort(z.R[z.cur]) : '')) + '</span><span>' + (z.cur === z.n - 1 && !pl ? '<span class="tg g">งวดสุดท้าย</span>' : 'เหลือ ' + B(z.left)) + '</span></div>' +
+            '<div class="pg">' + z.R.map(function (d, k) { return '<i class="' + (k < z.done ? 'p' : k === z.cur && !pl ? 'n' : '') + '"></i>'; }).join('') + '</div></div>'; }).join('') : '<div class="em">ไม่มีรายการผ่อน</div>'); }
     var byC = {}; I.forEach(function (z) { if (z.x.status === 'Planned') return; var c = cardName(z.x.card) || '—'; byC[c] = byC[c] || { n: 0, m: 0, l: 0 }; byC[c].n++; byC[c].m += z.cur >= 0 ? z.per : 0; byC[c].l += z.left; });
     var M = []; for (var k = 0; k < 6; k++) { var m = new Date(T().getFullYear(), T().getMonth() + k, 1), s = 0; I.forEach(function (z) { if (z.x.status === 'Planned') return; z.R.forEach(function (d) { if (d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth()) s += z.per; }); }); M.push([TH[m.getMonth()], s]); }
     var mx = Math.max.apply(null, M.map(function (x) { return x[1]; }).concat([1]));
@@ -121,8 +135,8 @@
   function instSheet(i) { var z = (S._il || [])[i]; if (!z) return; var x = z.x, nt = (D.inst_notes || {})[x.name];
     sheet('<h3>' + E(x.name) + '</h3><div style="font-size:12px;color:var(--text3,#7a8098)">' + E(cardName(x.card)) + ' · เริ่ม ' + dshort(z.R[0]) + ' ' + z.R[0].getFullYear() + '</div>' +
       '<div class="sm" style="margin-top:10px"><div>ยอดรวม<b>' + B(+x.total || z.per * z.n) + '</b></div><div>ต่องวด<b>' + F(z.per, 2) + '</b></div><div>คงเหลือ<b style="color:#dc2626">' + B(z.left) + '</b></div></div>' +
-      z.R.map(function (d, k) { var c = k < z.done ? 'dn' : k === z.done && x.status !== 'Planned' ? 'cu' : '';
-        return '<div class="row ' + c + '"><span>' + (k < z.done ? '✓' : k === z.done ? '●' : '') + ' ' + (k + 1) + '/' + z.n + ' · ' + dshort(d) + ' ' + String(d.getFullYear()).slice(2) + '</span><span>' + F(z.per, 2) + '</span></div>'; }).join('') +
+      z.R.map(function (d, k) { var c = k < z.done ? 'dn' : k === z.cur && x.status !== 'Planned' ? 'cu' : '';
+        return '<div class="row ' + c + '"><span>' + (k < z.done ? '✓' : k === z.cur ? '●' : '') + ' ' + (k + 1) + '/' + z.n + ' · ' + dshort(d) + ' ' + String(d.getFullYear()).slice(2) + '</span><span>' + F(z.per, 2) + '</span></div>'; }).join('') +
       (nt ? '<div style="font-size:12px;color:var(--text3,#7a8098);margin-top:10px">📝 ' + E(nt) + '</div>' : '')); }
   function cal() { var h = '<div class="pl">' + [['month', 'รายเดือน'], ['year', 'รายปี']].map(function (p) { return '<button data-cal="' + p[0] + '" class="' + (S.cal === p[0] ? 'on' : '') + '">' + p[1] + '</button>'; }).join('') + '</div>';
     if (S.cal === 'month') { var b = S.ym || new Date(T().getFullYear(), T().getMonth(), 1), f = new Date(b.getFullYear(), b.getMonth(), 1), l = new Date(b.getFullYear(), b.getMonth() + 1, 0);
@@ -135,7 +149,7 @@
         g += '<button data-day="' + k + '" class="' + (k === iso(T()) ? 'td ' : '') + (k === S.selDay ? 'sl ' : '') + (we ? 'we' : '') + '">' + d + '<span class="dt">' + dots + '</span></button>'; }
       g += '</div>'; var sd = S.selDay || iso(T()), SL = (by[sd] || []);
       return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button class="ib" data-mon="-1">‹</button><b style="flex:1;text-align:center;font-size:16px">' + TF[b.getMonth()] + ' ' + b.getFullYear() + '</b><button class="ib" data-mon="1">›</button></div>' + h + g +
-        '<div class="sec">' + dshort(sd) + '</div>' + (SL.length ? SL.map(function (o) { return o.paid ? '<div class="cd" style="opacity:.6"><div class="mm"><div class="n">' + E(o.name) + '</div><div class="d"><span class="tg g">✓ จ่ายแล้ว</span></div></div><div class="a">' + B(o.amount) + '</div></div>' : billCard(o); }).join('') : '<div class="em">ไม่มีรายการ</div>'); }
+        '<div class="sec">' + (sd === iso(T()) ? '● วันนี้ · ' : '') + dshort(sd) + '</div>' + (SL.length ? SL.map(function (o) { return o.paid ? '<div class="cd" style="opacity:.6"><div class="mm"><div class="n">' + E(o.name) + '</div><div class="d"><span class="tg g">✓ จ่ายแล้ว</span></div></div><div class="a">' + B(o.amount) + '</div></div>' : billCard(o); }).join('') : '<div class="em">ไม่มีรายการ</div>'); }
     var y = S.yr, O2 = occ(new Date(y, 0, 1), new Date(y, 11, 31)), M = []; for (var m = 0; m < 12; m++) M.push({ out: 0, inc: 0, n: 0, cat: {} });
     O2.forEach(function (o) { var d = asD(o.due); if (!d || d.getFullYear() !== y) return; var r = M[d.getMonth()], a = +o.amount || 0; r.n++;
       if (isInc(o)) { r.inc += a; return; } r.out += a; var c = o.kind === 'Card Statement' ? '💳 บัตรเครดิต' : catName(o.type); (r.cat[c] = r.cat[c] || { s: 0, L: [] }).s += a; r.cat[c].L.push(o); });
@@ -148,13 +162,18 @@
         var cats = op && mode !== 'inc' ? Object.keys(r.cat).sort(function (a, b) { return r.cat[b].s - r.cat[a].s; }).map(function (c) { var C = r.cat[c];
           return '<div class="ct"><span>' + E(c) + '</span><span>' + B(C.s) + '</span></div>' + C.L.sort(function (a, b) { return b.amount - a.amount; }).slice(0, 8).map(function (o) {
             return '<div class="it"' + (o.paid ? ' style="text-decoration:line-through;opacity:.6"' : '') + '><span>' + E(o.name) + ' · ' + dshort(o.due) + '</span><span>' + B(o.amount) + '</span></div>'; }).join('') + (C.L.length > 8 ? '<div class="it"><span>+ อีก ' + (C.L.length - 8) + ' รายการ</span><span></span></div>' : ''); }).join('') : '';
-        return '<div class="mo' + (i === hiI && mode === 'out' ? ' hi' : '') + (cur ? ' cur' : '') + '" data-mo="' + i + '"><div class="h"><b>' + TH[i] + '</b><span style="font-size:11px;color:var(--text3,#7a8098)">' + (op ? '▼ ' : '') + r.n + ' รายการ</span><span class="a"' + (v < 0 ? ' style="color:#dc2626"' : '') + '>' + B(v) + '</span></div><div class="br"><i style="width:' + (Math.abs(v) / mx * 100) + '%"></i></div>' + cats + '</div>'; }).join(''); }
+        return '<div class="mo' + (i === hiI && mode === 'out' ? ' hi' : '') + (cur ? ' cur' : '') + '" data-mo="' + i + '"><div class="h"><b>' + TH[i] + '</b><span style="font-size:11px;color:var(--text3,#7a8098)">' + (op ? '▼ ' : '') + r.n + ' รายการ</span>' + (cur ? '<span class="tg b">● วันนี้ ' + T().getDate() + ' ' + TH[i] + '</span>' : '') + '<span class="a"' + (v < 0 ? ' style="color:#dc2626"' : '') + '>' + B(v) + '</span></div><div class="br"><i style="width:' + (Math.abs(v) / mx * 100) + '%"></i></div>' + cats + '</div>'; }).join(''); }
   function accts() { var A = (D.accounts || []).filter(function (a) { return a && !a.deleted && !a.closed && a.type !== 'loan'; });
-    return '<div class="hero" style="background:#1a1d27"><small>รวมทุกบัญชี (THB)</small><div class="v">' + B(balTotal()) + '</div></div>' +
-      A.map(function (a) { var P = a.pockets || [], cur = a.currency && a.currency !== 'THB' ? a.currency + ' ' : '฿';
-        return '<div class="cd"><div class="mm"><div class="n">' + E((bankName(a.bank) ? bankName(a.bank) + ' · ' : '') + a.name) + '</div><div class="d">' + (P.length ? P.length + ' pockets · ' : '') + 'อัปเดต ' + dshort(a.balance_date) + '</div></div><div class="a">' + cur + F(a.balance) + '</div>' +
+    // v4: bank filter pills + collapse pockets (tap account row to expand); state remembered
+    var bks = []; A.forEach(function (a) { var b = bankName(a.bank) || 'อื่น ๆ'; if (bks.indexOf(b) < 0) bks.push(b); }); bks.sort();
+    var fb = localStorage.getItem('m_bank') || '', op = {}; try { op = JSON.parse(localStorage.getItem('m_acc_open') || '{}'); } catch (e) { }
+    var V = A.filter(function (a) { return !fb || (bankName(a.bank) || 'อื่น ๆ') === fb; }), sub = V.reduce(function (s, a) { return s + ((a.currency || 'THB') === 'THB' ? (+a.balance || 0) : 0); }, 0);
+    return '<div class="hero" style="background:#1a1d27"><small>' + (fb ? E(fb) : 'รวมทุกบัญชี') + ' (THB)</small><div class="v">' + B(fb ? sub : balTotal()) + '</div></div>' +
+      '<div class="pl"><button data-bank="" class="' + (fb ? '' : 'on') + '">ทั้งหมด</button>' + bks.map(function (b) { return '<button data-bank="' + E(b) + '" class="' + (fb === b ? 'on' : '') + '">' + E(b) + '</button>'; }).join('') + '</div>' +
+      V.map(function (a) { var P = a.pockets || [], cur = a.currency && a.currency !== 'THB' ? a.currency + ' ' : '฿', o = !!op[a.id];
+        return '<div class="cd"' + (P.length ? ' data-acc="' + E(a.id) + '"' : '') + '><div class="mm"><div class="n">' + (P.length ? (o ? '▾ ' : '▸ ') : '') + E((bankName(a.bank) ? bankName(a.bank) + ' · ' : '') + a.name) + '</div><div class="d">' + (P.length ? P.length + ' pockets · ' : '') + 'อัปเดต ' + dshort(a.balance_date) + '</div></div><div class="a">' + cur + F(a.balance) + '</div>' +
           (P.length ? '' : '<button class="ib" data-ed="' + E(a.id) + '|">✏️</button>') + '</div>' +
-          P.map(function (p) { return '<div class="cd" style="margin-left:16px;background:var(--bg,#f5f6f8)"><div class="mm"><div class="n" style="font-weight:400">› ' + E(p.name) + '</div></div><div class="a" style="font-size:14px">' + B(p.balance) + '</div><button class="ib" data-ed="' + E(a.id) + '|' + E(p.id) + '">✏️</button></div>'; }).join(''); }).join(''); }
+          (o ? P.map(function (p) { return '<div class="cd" style="margin-left:16px;background:var(--bg,#f5f6f8)"><div class="mm"><div class="n" style="font-weight:400">› ' + E(p.name) + '</div></div><div class="a" style="font-size:14px">' + B(p.balance) + '</div><button class="ib" data-ed="' + E(a.id) + '|' + E(p.id) + '">✏️</button></div>'; }).join('') : ''); }).join(''); }
   function edBal(v) { var p = v.split('|'), a = (D.accounts || []).find(function (x) { return x.id === p[0]; }); if (!a) return; var pk = p[1] && (a.pockets || []).find(function (x) { return x.id === p[1]; }), t = pk || a;
     sheet('<h3>แก้ยอด · ' + E(pk ? a.name + ' › ' + pk.name : a.name) + '</h3><div class="f">ยอดตอนนี้</div><input id="m-bal" type="text" inputmode="decimal" value="' + (+t.balance || 0) + '"><div class="f">ณ วันที่</div><input id="m-bd" type="date" value="' + iso(T()) + '">', function (o) {
       var n = parseFloat(String(o.querySelector('#m-bal').value).replace(/,/g, '')), d = o.querySelector('#m-bd').value || iso(T()); if (isNaN(n)) return false;
@@ -176,7 +195,9 @@
     w.innerHTML = '<div class="mt"><b>' + TT[S.tab] + '</b><button class="ib" data-sync="1">🔄</button></div><div class="ms">' + body + '</div>' + (S.tab === 'home' ? '<button class="fab" data-quick="1">+</button>' : '') +
       '<div class="nv">' + NAV.map(function (n) { return '<button data-go="' + n[0] + '" class="' + (S.tab === n[0] ? 'on' : '') + '"><i>' + n[1] + '</i>' + n[2] + '</button>'; }).join('') + '</div>';
     if (keep) w.querySelector('.ms').scrollTop = y; w._tab = S.tab; }
-  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick]'); if (!t) return; var d = t.dataset;
+  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick],[data-bank],[data-acc]'); if (!t) return; var d = t.dataset;
+    if (d.bank != null) { localStorage.setItem('m_bank', d.bank); return render(); }
+    if (d.acc && !e.target.closest('[data-ed]')) { var op = {}; try { op = JSON.parse(localStorage.getItem('m_acc_open') || '{}'); } catch (er) { } op[d.acc] = !op[d.acc]; localStorage.setItem('m_acc_open', JSON.stringify(op)); return render(); }
     if (d.go) { if (d.go === 'more') return more(); close(); S.tab = d.go; localStorage.setItem('m_tab', d.go); render(); return; }
     if (d.pay != null) return pay(S._ol[+d.pay]); if (d.done) { try { todoComplete(d.done); } catch (er) { } var n = 0, iv = setInterval(function () { if (document.getElementById('todo-done-ov') && ++n < 3000) return; clearInterval(iv); render(); }, 200); return; }
     if (d.bill) { S.bill = d.bill; return render(); } if (d.cal) { S.cal = d.cal; return render(); } if (d.ym) { S.ymode = d.ym; return render(); }
