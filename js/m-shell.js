@@ -4,7 +4,6 @@
  * Screens: 🏠 Home · 🔔 Bills (ต้องจ่าย / ผ่อนอยู่) · 📅 Calendar (เดือน / รายปี) · 💰 Accounts · ☰ More
  */
 (function () {
-  // v6: ?m=1 always forces mobile (and clears a remembered "full version" choice); ?m=0 forces full
   var Q = location.search, force = /[?&]m=1/.test(Q); if (force) { try { localStorage.removeItem('cm_full'); } catch (e) { } }
   var on = !/[?&]m=0/.test(Q) && (force || (window.matchMedia('(max-width:768px)').matches && localStorage.getItem('cm_full') !== '1'));
   // ---------- helpers ----------
@@ -174,6 +173,46 @@
         return '<div class="cd"' + (P.length ? ' data-acc="' + E(a.id) + '"' : '') + '><div class="mm"><div class="n">' + (P.length ? (o ? '▾ ' : '▸ ') : '') + E((bankName(a.bank) ? bankName(a.bank) + ' · ' : '') + a.name) + '</div><div class="d">' + (P.length ? P.length + ' pockets · ' : '') + 'อัปเดต ' + dshort(a.balance_date) + '</div></div><div class="a">' + cur + F(a.balance) + '</div>' +
           (P.length ? '' : '<button class="ib" data-ed="' + E(a.id) + '|">✏️</button>') + '</div>' +
           (o ? P.map(function (p) { return '<div class="cd" style="margin-left:16px;background:var(--bg,#f5f6f8)"><div class="mm"><div class="n" style="font-weight:400">› ' + E(p.name) + '</div></div><div class="a" style="font-size:14px">' + B(p.balance) + '</div><button class="ib" data-ed="' + E(a.id) + '|' + E(p.id) + '">✏️</button></div>'; }).join('') : ''); }).join(''); }
+
+  // ---------- 🛡️ Insurance (v8) — data from IPF via ui-inspay.js (window.IPF) ----------
+  function insRows() { if (!window.IPF) return null; var sh = Array.isArray(D.inspay_show) ? D.inspay_show : null, t = T();
+    return IPF.all().filter(function (b) { return !sh || sh.indexOf(b.main.uid) >= 0; }).map(function (b) { var x = b.main, M = IPF.MODE[x.mode] || IPF.MODE.y, per = IPF.prem(b), yr = per * (M[1] ? 12 / M[1] : 1);
+      var P = x.pay || [], pdK = {}; P.forEach(function (p) { pdK[p.due] = 1; }); var du = IPF.dues(x), un = du.filter(function (d) { return !pdK[iso(d)]; });
+      var nx = un.find(function (d) { return d >= new Date(t.getFullYear() - 1, t.getMonth(), t.getDate()); }) || null, dd = nx ? days(iso(nx)) : null;
+      var st = asD(x.date), pyN = x.py || +((/(\d+)\s*pay/i.exec(x.name || '') || [])[1]) || 0, yrsPaid = 0; if (st) { var ys = {}; P.forEach(function (p) { ys[String(p.due).slice(0, 4)] = 1; }); yrsPaid = Object.keys(ys).length; }
+      var sv = Array.isArray(x.sv) ? x.sv : [], cv = yrsPaid && sv[yrsPaid - 1] != null && sv[yrsPaid - 1] !== '' ? +sv[yrsPaid - 1] : null, nv = sv[yrsPaid] != null && sv[yrsPaid] !== '' ? +sv[yrsPaid] : null;
+      var paidY = P.filter(function (p) { return String(p.d || p.due).slice(0, 4) === String(t.getFullYear()); }).reduce(function (s, p) { return s + (+p.amt || 0); }, 0);
+      var dueY = un.filter(function (d) { return d.getFullYear() === t.getFullYear(); }).length * per;
+      var stt = !nx ? 'done' : dd < 0 ? 'late' : dd <= 60 ? 'soon' : 'ok';
+      return { b: b, x: x, per: per, yr: yr, mode: M[0], nx: nx, dd: dd, st: stt, pyN: pyN, yp: yrsPaid, cv: cv, nv: nv, paidY: paidY, dueY: dueY, ap: IPF.apOf && IPF.apOf(x.uid), kind: /health|สุขภาพ|ค่ารักษา|cancer|มะเร็ง/i.test(x.name || '') ? 'h' : 'l' }; }); }
+  function insTag(r) { return r.st === 'late' ? '<span class="tg r">เลย ' + (-r.dd) + ' วัน</span>' : r.st === 'soon' ? '<span class="tg o">อีก ' + r.dd + ' วัน</span>' : r.st === 'done' ? '<span class="tg g">✓ ครบแล้ว</span>' : '<span class="tg g">✓ จ่ายแล้ว</span>'; }
+  function ins() { var R = insRows(); if (!R) return '<div class="em">⚠️ ต้องโหลด ui-inspay.js</div>';
+    if (!R.length) return '<div class="em">' + (IPF.S.busy ? '⏳ กำลังโหลดจาก IPF…' : IPF.S.err ? '⚠️ ' + E(IPF.S.err) : 'ยังไม่มีกรมธรรม์ (เลือกที่ Insurance Payments)') + '</div>';
+    var f = localStorage.getItem('m_insf') || '', ppl = []; R.forEach(function (r) { var n = r.b.cust.name || ''; if (ppl.indexOf(n) < 0) ppl.push(n); });
+    var V = R.filter(function (r) { return !f || (f === 'soon' ? r.st === 'soon' || r.st === 'late' : f === 'late' ? r.st === 'late' : f === 'h' || f === 'l' ? r.kind === f : r.b.cust.name === f.slice(2)); });
+    V.sort(function (a, b) { return (a.nx ? a.nx.getTime() : 9e15) - (b.nx ? b.nx.getTime() : 9e15); });
+    var tot = R.reduce(function (s, r) { return s + r.yr; }, 0), pY = R.reduce(function (s, r) { return s + r.paidY; }, 0), dY = R.reduce(function (s, r) { return s + r.dueY; }, 0), nx = R.filter(function (r) { return r.nx; }).sort(function (a, b) { return a.nx - b.nx; })[0];
+    var pill = function (k, t) { return '<button data-insf="' + E(k) + '" class="' + (f === k ? 'on' : '') + '">' + t + '</button>'; };
+    return '<div class="hero" style="background:#1a1d27"><small>เบี้ยรวมต่อปี · ' + R.length + ' กรมธรรม์</small><div class="v">' + B(tot) + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:8px;font-size:11px"><div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 9px">จ่ายแล้วปีนี้<b style="display:block;font-size:14px">' + B(pY) + '</b></div><div style="flex:1;background:rgba(255,255,255,.08);border-radius:10px;padding:6px 9px">ยังต้องจ่ายปีนี้<b style="display:block;font-size:14px;color:#fbbf77">' + B(dY) + '</b></div></div></div>' +
+      (nx ? '<div class="cd" style="background:#fff4e5;border-color:#fbbf77;font-size:12px;display:block">⏰ ครบถัดไป: <b>' + E(nx.x.name) + '</b> · ' + dshort(iso(nx.nx)) + ' (' + (nx.dd < 0 ? 'เลย ' + (-nx.dd) : 'อีก ' + nx.dd) + ' วัน) · ' + B(nx.per) + '</div>' : '') +
+      '<div class="pl">' + pill('', 'ทั้งหมด') + pill('soon', '⏰ 60 วัน') + pill('late', '🔴 ค้าง') + pill('l', '❤️ ชีวิต') + pill('h', '🏥 สุขภาพ') + (ppl.length > 1 ? ppl.map(function (n) { return pill('p:' + n, '👤 ' + E(n)); }).join('') : '') + '</div>' +
+      V.map(function (r) { var x = r.x, pc = r.pyN ? Math.min(100, Math.round(r.yp / r.pyN * 100)) : 0;
+        return '<div class="cd" data-insd="' + E(x.uid) + '" style="display:block"><div style="display:flex;gap:8px;align-items:center"><div style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:' + (r.kind === 'h' ? '#dbeafe' : '#fee2e2') + '">' + (r.kind === 'h' ? '🏥' : '❤️') + '</div>' +
+          '<div class="mm" style="flex:1;min-width:0"><div class="n">' + E(x.name || x.plan) + '</div><div class="d">👤 ' + E(r.b.cust.name) + ' · ' + E(r.mode) + (r.ap ? ' · 🤖 Auto' : '') + '</div></div>' + insTag(r) + '</div>' +
+          (r.pyN ? '<div style="height:6px;background:#eef0f4;border-radius:4px;margin:8px 0 3px;overflow:hidden"><i style="display:block;height:100%;width:' + pc + '%;background:' + (r.st === 'late' ? '#dc2626' : '#4a7aed') + '"></i></div>' : '') +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><span class="d">' + (r.pyN ? 'จ่ายแล้ว ' + r.yp + '/' + r.pyN + ' ปี' : '') + (r.nx ? ' · ครบ ' + dshort(iso(r.nx)) : '') + (r.cv != null ? '<br>เวนคืน ' + B(r.cv) : '') + '</span>' +
+          '<span style="display:flex;align-items:center;gap:6px"><b>' + B(r.per) + '</b>' + (r.nx && (r.st === 'late' || r.st === 'soon') ? '<button class="bt g" data-inspay="' + E(r.b.cust.id) + '|' + E(x.uid) + '|' + iso(r.nx) + '">จ่าย</button>' : '') + '</span></div></div>'; }).join('') +
+      '<div class="d" style="text-align:center;margin:8px 0">ข้อมูลจาก IPF' + (IPF.S.at ? ' · ' + dshort(iso(new Date(IPF.S.at))) : '') + ' · <a href="#" data-insre="1">โหลดใหม่</a></div>'; }
+  function insDetail(uid) { var r = (insRows() || []).find(function (z) { return z.x.uid === uid; }); if (!r) return; var x = r.x, kv = function (k, v) { return v == null || v === '' ? '' : '<div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed #eef0f4"><span style="color:#7a8098">' + k + '</span><b>' + v + '</b></div>'; };
+    var H = (x.pay || []).slice().sort(function (a, b) { return String(b.d || b.due).localeCompare(String(a.d || a.due)); });
+    sheet('<div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 style="margin:0">' + E(x.name || x.plan) + '</h3>' + insTag(r) + '</div><div class="d">' + (x.no ? '#' + E(x.no) + ' · ' : '') + '👤 ' + E(r.b.cust.name) + '</div>' +
+      '<div class="sec">ความคุ้มครอง</div>' + kv('ทุนประกัน', x.sa ? B(x.sa) : '') + r.b.riders.map(function (z) { return kv('➕ ' + E(z.name || z.plan), (z.sa ? F(z.sa) + ' · ' : '') + F(z.prem) + '/ปี'); }).join('') + kv('เริ่ม', dshort(x.date) + ' ' + String(x.date || '').slice(2, 4)) + kv('จ่าย', r.pyN ? r.pyN + ' ปี' : '') +
+      kv('มูลค่าเวนคืน (ตอนนี้)', r.cv != null ? B(r.cv) + ' · ปีที่ ' + r.yp : '') + kv('จ่ายปีถัดไปแล้วเป็น', r.nv != null ? B(r.nv) : '') +
+      '<div class="sec">การจ่าย</div>' + kv('เบี้ย', B(r.per) + ' ' + E(r.mode)) + kv('ต่อปี', B(r.yr)) + kv('Autopay', r.ap ? '🤖 ' + E(typeof r.ap === 'object' ? (r.ap.card || r.ap.name || 'เปิด') : 'เปิด') : '') + kv('ครบถัดไป', r.nx ? dshort(iso(r.nx)) + ' ' + String(r.nx.getFullYear()).slice(2) : '✓ ครบแล้ว') +
+      '<div class="sec">ประวัติการจ่าย (' + H.length + ')</div>' + (H.slice(0, 8).map(function (p) { return kv('✓ ' + dshort(p.d || p.due) + ' ' + String(p.d || p.due).slice(2, 4), F(p.amt, 2)); }).join('') || '<div class="d">–</div>') +
+      (x.note || x.remark ? '<div class="sec">Note</div><div class="d">' + E(x.note || x.remark) + '</div>' : ''),
+      r.nx ? function () { close(); window.ipPay && ipPay(r.b.cust.id, x.uid, iso(r.nx)); } : null, r.nx ? 'จ่าย ' + B(r.per) : null); }
   function edBal(v) { var p = v.split('|'), a = (D.accounts || []).find(function (x) { return x.id === p[0]; }); if (!a) return; var pk = p[1] && (a.pockets || []).find(function (x) { return x.id === p[1]; }), t = pk || a;
     sheet('<h3>แก้ยอด · ' + E(pk ? a.name + ' › ' + pk.name : a.name) + '</h3><div class="f">ยอดตอนนี้</div><input id="m-bal" type="text" inputmode="decimal" value="' + (+t.balance || 0) + '"><div class="f">ณ วันที่</div><input id="m-bd" type="date" value="' + iso(T()) + '">', function (o) {
       var n = parseFloat(String(o.querySelector('#m-bal').value).replace(/,/g, '')), d = o.querySelector('#m-bd').value || iso(T()); if (isNaN(n)) return false;
@@ -181,21 +220,25 @@
         a.balance = Math.round(a.pockets.reduce(function (s, x) { return s + (+x.balance || 0); }, 0) * 100) / 100; } else a.balance = Math.round(n * 100) / 100;
       a.balance_date = d; try { if (typeof balLogSave === 'function') balLogSave(a); } catch (e) { } try { saveD(); } catch (e) { } try { simulate(); } catch (e) { } if (typeof toast === 'function') toast('✅ บันทึกแล้ว'); render(); }); }
   function more() { sheet('<h3>เพิ่มเติม</h3><div class="menu">' +
-      [['todos', '✅ To-Do / วันลา'], ['vehicles', '🚗 รถ / เติมน้ำมัน'], ['bills|inspay', '🛡️ Insurance Payments'], ['creditcards', '💳 Credit Cards'], ['timeline', '📈 Timeline'], ['periodview', '🗓️ Period View'], ['setup', '⚙️ Setup']]
+      [['todos', '✅ To-Do / วันลา'], ['vehicles', '🚗 รถ / เติมน้ำมัน'], ['m:ins', '🛡️ ประกัน (มือถือ)'], ['bills|inspay', '🛡️ Insurance Payments (เต็ม)'], ['creditcards', '💳 Credit Cards'], ['timeline', '📈 Timeline'], ['periodview', '🗓️ Period View'], ['setup', '⚙️ Setup']]
         .map(function (x) { return '<button data-full="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
       '<button data-sync="1">🔄 Sync กับ Google Sheet</button><button data-fullv="1">🖥️ เปิดเวอร์ชันเต็ม</button></div>'); }
   function quick() { sheet('<h3>บันทึกเร็ว</h3><div class="menu"><button data-full="vehicles">⛽ เติมน้ำมัน</button><button data-full="todos">🏖️ วันลา / To-Do</button><button data-go="accts">💰 แก้ยอดบัญชี</button><button data-full="bills|planned">🧾 เพิ่มรายการจ่าย (Planned)</button></div>'); }
-  function goFull(t) { close(); var p = t.split('|'); hide(); var sub = p[1] && document.querySelector('.nav-sub[data-tab="' + p[0] + '"][data-sub="' + p[1] + '"]'), tb = document.querySelector('.nav-tab[data-tab="' + p[0] + '"]');
+  function goFull(t) { if (t === 'm:ins') { close(); S.tab = 'ins'; return render(); } close(); var p = t.split('|'); hide(); var sub = p[1] && document.querySelector('.nav-sub[data-tab="' + p[0] + '"][data-sub="' + p[1] + '"]'), tb = document.querySelector('.nav-tab[data-tab="' + p[0] + '"]');
     try { (sub || tb).click(); } catch (e) { } showBack(); }
   // ---------- frame ----------
-  var NAV = [['home', '🏠', 'หน้าแรก'], ['bills', '🔔', 'บิล'], ['cal', '📅', 'ปฏิทิน'], ['accts', '💰', 'บัญชี'], ['more', '☰', 'เพิ่มเติม']], TT = { home: 'CashMan', bills: 'บิล', cal: 'ปฏิทิน', accts: 'บัญชี' };
+  var NAV = [['home', '🏠', 'หน้าแรก'], ['bills', '🔔', 'บิล'], ['cal', '📅', 'ปฏิทิน'], ['accts', '💰', 'บัญชี'], ['more', '☰', 'เพิ่มเติม']], TT = { home: 'CashMan', bills: 'บิล', cal: 'ปฏิทิน', accts: 'บัญชี', ins: '🛡️ ประกัน' };
   function render() { var w = document.getElementById('mapp'); if (!w || w.style.display === 'none' || !window.D) return; S._ol = [];
-    var body = ''; try { body = S.tab === 'bills' ? bills() : S.tab === 'cal' ? cal() : S.tab === 'accts' ? accts() : home(); } catch (e) { console.error('m-shell', e); body = '<div class="em">⚠️ ' + E(e.message || e) + '</div>'; }
+    var body = ''; try { body = S.tab === 'bills' ? bills() : S.tab === 'cal' ? cal() : S.tab === 'accts' ? accts() : S.tab === 'ins' ? ins() : home(); } catch (e) { console.error('m-shell', e); body = '<div class="em">⚠️ ' + E(e.message || e) + '</div>'; }
     var sc = w.querySelector('.ms'), y = sc ? sc.scrollTop : 0, keep = w._tab === S.tab;
     w.innerHTML = '<div class="mt"><b>' + TT[S.tab] + '</b><button class="ib" data-sync="1">🔄</button></div><div class="ms">' + body + '</div>' + (S.tab === 'home' ? '<button class="fab" data-quick="1">+</button>' : '') +
       '<div class="nv">' + NAV.map(function (n) { return '<button data-go="' + n[0] + '" class="' + (S.tab === n[0] ? 'on' : '') + '"><i>' + n[1] + '</i>' + n[2] + '</button>'; }).join('') + '</div>';
     if (keep) w.querySelector('.ms').scrollTop = y; w._tab = S.tab; }
-  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick],[data-bank],[data-acc]'); if (!t) return; var d = t.dataset;
+  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick],[data-bank],[data-acc],[data-insf],[data-insd],[data-inspay],[data-insre]'); if (!t) return; var d = t.dataset;
+    if (d.insf != null) { localStorage.setItem('m_insf', d.insf); return render(); }
+    if (d.inspay) { var q = d.inspay.split('|'); window.ipPay && ipPay(q[0], q[1], q[2]); return; }
+    if (d.insre) { e.preventDefault(); window.IPF && IPF.load(); setTimeout(render, 3000); return; }
+    if (d.insd) return insDetail(d.insd);
     if (d.bank != null) { localStorage.setItem('m_bank', d.bank); return render(); }
     if (d.acc && !e.target.closest('[data-ed]')) { var op = {}; try { op = JSON.parse(localStorage.getItem('m_acc_open') || '{}'); } catch (er) { } op[d.acc] = !op[d.acc]; localStorage.setItem('m_acc_open', JSON.stringify(op)); return render(); }
     if (d.go) { if (d.go === 'more') return more(); close(); S.tab = d.go; localStorage.setItem('m_tab', d.go); render(); return; }
