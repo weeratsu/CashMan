@@ -94,4 +94,27 @@
   var rt = null; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { setup();
     try { (window.Highcharts && Highcharts.charts || []).forEach(function (c) { if (c && c.hasRendered && c.renderTo && c.renderTo.offsetParent) c.reflow(); }); } catch (e) { } }, 150); });
   setInterval(function () { try { setup(); } catch (e) { } }, 800);
+  // v4 (Dec 11 2026): ONE sub-menu bar on mobile, built from the sidebar sub-items (single source of truth).
+  // The old per-page .sub-tabs bars missed every add-on page (Insurance Payments, Card Data Guide, Leave Balance…) → hidden on mobile.
+  var mcss = document.createElement('style');
+  mcss.textContent = '@media(max-width:768px){.sub-tabs{display:none!important}#m-subbar{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 8px;margin:0 0 6px;position:sticky;top:0;z-index:50;background:var(--bg)}' +
+    '#m-subbar::-webkit-scrollbar{display:none}#m-subbar button{flex:0 0 auto;white-space:nowrap;padding:7px 14px;border:1px solid var(--border);border-radius:999px;font-size:12px;background:var(--bg2);color:var(--text2);cursor:pointer;font-family:var(--font)}' +
+    '#m-subbar button.on{background:var(--primary);color:#fff;border-color:var(--primary);font-weight:600}}#m-subbar{display:none}';
+  document.head.appendChild(mcss);
+  function subbar() {
+    if (!mob()) return; var main = document.querySelector('.main'); if (!main) return;
+    var t = document.querySelector('.nav-tab.active'), id = t && t.dataset.tab;
+    var w = id && document.querySelector('.nav-subwrap[data-parent="' + id + '"]');
+    var subs = w ? [].slice.call(w.querySelectorAll('.nav-sub')).filter(function (s) { return s.style.display !== 'none'; }) : [];
+    var bar = document.getElementById('m-subbar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'm-subbar'; main.insertBefore(bar, main.firstChild);
+      bar.addEventListener('click', function (e) { var b = e.target.closest('button[data-i]'); if (!b || !bar._subs) return; var s = bar._subs[+b.dataset.i]; if (s) s.click();
+        setTimeout(function () { b.scrollIntoView({ inline: 'center', block: 'nearest' }); }, 50); }); }
+    if (bar.parentNode !== main || main.firstChild !== bar) main.insertBefore(bar, main.firstChild);
+    var h = subs.map(function (s, i) { return '<button data-i="' + i + '" class="' + (s.classList.contains('active') ? 'on' : '') + '">' + (s.textContent || '').trim() + '</button>'; }).join('');
+    bar._subs = subs; bar.style.display = subs.length > 1 ? '' : 'none';
+    if (bar._h !== h) { bar.innerHTML = h; bar._h = h; var on = bar.querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
+  }
+  setInterval(function () { try { subbar(); } catch (e) { } }, 400);
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.nav-tab,.nav-sub')) setTimeout(function () { try { subbar(); } catch (er) { } }, 60); }, true);
 })();
