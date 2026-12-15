@@ -67,12 +67,12 @@ function pillify(el,today,fs){
     all.forEach(function(b){if(!b)return;b.className='';b.style.cssText='font-size:10px;line-height:1;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap;border:1px solid transparent;background:transparent;color:var(--text2,var(--text))';
       b.onmouseenter=function(){b.style.background='var(--bg2)';b.style.borderColor='var(--border)';};b.onmouseleave=function(){b.style.background='transparent';b.style.borderColor='transparent';};});
     var mk=function(id){var g=document.getElementById(id);if(g)g.remove();g=document.createElement('span');g.id=id;g.className='calf-grp';return g;};
-    if(prev&&next&&prev.parentNode===next.parentNode){
-      var g1=mk('calview-nav');prev.parentNode.insertBefore(g1,prev);
-      var n=prev;while(n){var nx=n.nextSibling;g1.appendChild(n);if(n===next)break;n=nx;}
+    var g1=null;if(prev&&next&&prev.parentNode===next.parentNode){
+      g1=mk('calview-nav');prev.parentNode.insertBefore(g1,prev);
+      var n=prev;while(n){var nx=n.nextSibling;g1.appendChild(n);if(n===next)break;n=nx;}g1.appendChild(today);  // Today belongs with month nav
     }
     var g2=mk('calview-fsg');fs.parentNode.insertBefore(g2,fs);g2.appendChild(fs);
-    var g3=mk('calview-act');today.parentNode.insertBefore(g3,today);g3.appendChild(today);if(ref)g3.appendChild(ref);
+    var g3=mk('calview-act');if(today.parentNode===g1||(g1&&g1.contains(today))){if(ref){ref.parentNode.insertBefore(g3,ref);g3.appendChild(ref);}}else{today.parentNode.insertBefore(g3,today);g3.appendChild(today);if(ref)g3.appendChild(ref);}
     [].forEach.call(fs.querySelectorAll('button'),function(b,i){if(i===1){b.style.fontWeight='700';b.style.minWidth='40px';}});
     if(ref)ref.title='Reload latest bills, tasks and payments';
   }catch(e){console.warn('calview pill:',e);}

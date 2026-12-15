@@ -9,7 +9,7 @@
     var cal = document.getElementById('dash-calendar'); if (!cal) return;
     var prev = cal.querySelector('button[onclick^="dashCalNav(-1"]'); if (!prev) return;
     var title = prev.nextElementSibling; if (!title || title._cm) return;
-    if (!/^\s*[A-Z][a-z]{2}\s+\d{4}\s*$/.test(title.textContent)) return;
+    if (title.id === 'calnav-pick' || !/^\s*[A-Z][a-z]{2}\s+\d{4}\s*$/.test(title.textContent)) return;
     title._cm = 1; var c = cur(), ty = new Date().getFullYear();
     var ys = []; for (var y = ty - 3; y <= ty + 5; y++) ys.push(y); if (ys.indexOf(c.y) < 0) ys.push(c.y); ys.sort();
     var S = 'font-size:inherit;font-weight:700;border:0;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-family:inherit';

@@ -465,9 +465,10 @@ h+='<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bo
 h+='<h2 style="margin:0"><i class="fa-solid fa-calendar-days"></i> Calendar</h2>';
 h+='<span style="flex:1"></span>';
 h+='<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="dashCalNav(-1)" title="Previous month"><i class="fa-solid fa-chevron-left"></i></button>';
-h+='<div style="font-weight:600;min-width:96px;text-align:center">'+MO[m]+' '+y+'</div>';
-h+='<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="dashCalNav(1)" title="Next month"><i class="fa-solid fa-chevron-right"></i></button>';
-h+='<button class="btn btn-ghost" style="font-size:10px;padding:4px 10px" onclick="dashCalToday()" title="Jump to current month">Today</button>';
+h+=(function(){var ty=new Date().getFullYear(),ys=[];for(var q=ty-3;q<=ty+5;q++)ys.push(q);if(ys.indexOf(y)<0){ys.push(y);ys.sort();}var S='font-size:inherit;font-weight:700;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;cursor:pointer;padding:1px 2px;font-family:inherit';
+ return '<div id="calnav-pick" style="font-weight:600;min-width:110px;text-align:center;white-space:nowrap"><select style="'+S+'" title="เลือกเดือน" onchange="calJump(+this.nextElementSibling.value,+this.value)">'+MO.map(function(n,i){return '<option value="'+i+'"'+(i===m?' selected':'')+'>'+n+'</option>';}).join('')+'</select><select style="'+S+'" title="เลือกปี" onchange="calJump(+this.value,+this.previousElementSibling.value)">'+ys.map(function(q){return '<option value="'+q+'"'+(q===y?' selected':'')+'>'+q+'</option>';}).join('')+'</select></div>';})();
+h+='<button class="btn btn-ghost" style="font-size:12px;padding:4px 10px" onclick="dashCalNav(1)" title="Next month"><i class="fa-solid fa-chevron-right"></i></button>';h+='<button class="btn btn-ghost" style="font-size:10px;padding:4px 10px" onclick="dashCalToday()" title="Jump to current month">Today</button>';
+
 h+='<button class="btn btn-ghost" style="font-size:10px;padding:4px 10px" onclick="dashCalRefresh()" title="Reload latest bills, tasks and payments"><i class="fa-solid fa-rotate-right"></i> Refresh</button>';
 // v305: grouped pill toggles (on = coloured, off = grey). Bills: all / auto / paid · Tasks: all / done.
 h+='<style>.calf-grp{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 4px;border:1px solid var(--border);border-radius:999px;background:var(--bg3,rgba(0,0,0,.02))}.calf-lbl{font-size:11px;color:var(--text3);padding:0 2px}</style><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:4px">'+
@@ -776,3 +777,5 @@ try{if(localStorage.getItem('cm_mig_todo_catprefix')==='1')return;}catch(e){}
 var c=0;D.todos.forEach(function(x){if(!x||!x.category)return;var p='['+x.category+']',s=String(x.title||'');if(s.indexOf(p)===0){x.title=s.slice(p.length).replace(/^\s+/,'');c++;}});
 try{localStorage.setItem('cm_mig_todo_catprefix','1');}catch(e){}
 if(c){try{saveD();}catch(e){}try{renderDashCalendar();}catch(e){}console.log('[CashMan] removed [category] prefix from '+c+' task(s)');}},300);})();
+
+window.calJump=window.calJump||function(y,m){_dashCalMonth=y+'-'+('0'+(m+1)).slice(-2);renderDashCalendar();};

@@ -127,7 +127,7 @@
       var _rc=_neg?'color:var(--success,#16a34a)':'';
       h+='<tr style="'+_rc+'" data-amt="'+_n(t.amount)+'" data-kind="'+_esc(t.kind||'')+'" data-desc="'+_esc(t.desc||'')+'" data-tk="'+_esc([t.last4||t.card_id||t.card,t.period,t.txn_date,t.amount,t.desc].join('|'))+'"><td style="white-space:nowrap">'+_dmy(t.txn_date||t.post_date)+'</td>'+
          '<td>'+_esc(t.desc||'-')+inst+'</td>'+
-         '<td style="white-space:nowrap;color:'+(_neg?'var(--success,#16a34a)':'var(--text3)')+'">'+_esc(_KIND[t.kind]||t.kind||'-')+'</td>'+
+         '<td style="white-space:nowrap;color:'+(_neg?'var(--success,#16a34a)':'var(--error,#dc2626)')+';font-weight:600" title="'+_esc(_KIND[t.kind]||t.kind||'')+'">'+(_neg?'Credit':'Debit')+(t.kind==='installment'?' <span style="font-weight:400;color:var(--text3)">· ผ่อน</span>':'')+'</td>'+
          '<td style="text-align:right;font-variant-numeric:tabular-nums;'+_rc+'">'+_f(t.amount)+'</td></tr>';
     });
     h+='</tbody></table>';

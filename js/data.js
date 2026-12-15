@@ -163,8 +163,13 @@ util_manual_paid:{},
 }))}
 
 
-function saveD(){D.last_modified=new Date().toISOString();try{_stampRet();}catch(e){}sS(SKEY,JSON.stringify(D))}
+function saveD(){D.last_modified=new Date().toISOString();try{_stampRet();}catch(e){}try{_stampLegacy();}catch(e){}sS(SKEY,JSON.stringify(D))}
 // Dec 3 2026: stamp when SSO / provident-fund figures were last keyed (read by LegacyMan)
+// Dec 15 2026: snapshot CashMan's own figures (same functions its screens use) for LegacyMan — read as-is there
+function _stampLegacy(){try{var r2=function(x){return Math.round((+x||0)*100)/100;},bn=function(x){return typeof bankName==='function'?bankName(x):(x||'');};
+ var acc=(D.accounts||[]).filter(function(a){return !a.deleted&&!a.closed;}).map(function(a){var thb=typeof acctTHB==='function'?acctTHB(a,+a.balance||0,a.balance_date):(+a.balance||0);
+   return {name:a.name,inst:bn(a.bank),no:a.acct_no||'',cur:a.currency||'THB',bal:r2(a.balance),thb:r2(thb==null?0:thb),as_of:a.balance_date||'',debt:a.type==='loan',type:a.type||''};});
+ D.legacy_snap={at:new Date().toISOString(),acc:acc,cash:r2(acc.reduce(function(s,a){return s+(a.debt?0:a.thb);},0)),loans:r2(acc.reduce(function(s,a){return s+(a.debt?Math.abs(a.thb):0);},0))};}catch(e){}}
 function _stampRet(){var r=D.retirement;if(!r)return;var now=new Date().toISOString();
 var s=JSON.stringify([r.sso_start_date,r.sso_contribution_months,r.sso_accumulated,r.sso_avg_salary]),e=JSON.stringify([r.epf_balance,r.epf_vesting_pct,r.epf_vesting_schedule]);
 if(r._sso_sig!==s){if(r._sso_sig!==undefined||!r.sso_updated_at)r.sso_updated_at=now;r._sso_sig=s;}
