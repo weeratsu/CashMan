@@ -686,7 +686,7 @@ h+='<div style="padding:4px 8px 4px 32px;background:var(--bg3)">';
 m.items.forEach(function(it){
 h+='<div style="display:flex;gap:6px;padding:2px 0;font-size:10px">';
 h+='<span style="flex:1">'+esc(it.name)+'</span>';
-if(it.card)h+='<span class="day-card">'+esc(it.card)+'</span>';
+if(it.card)h+='<span class="day-card">'+esc((function(c){try{var k=(D.cards||[]).find(function(x){return x.id===c||x.name===c;});return k?(k.name||c):c;}catch(e){return c;}})(it.card))+'</span>';
 h+='<span style="font-size:8px;padding:0 4px;border-radius:4px;background:var(--bg3);color:var(--text3);font-family:var(--mono)">'+esc(it.info)+'</span>';
 h+='<span style="font-family:var(--mono);min-width:70px;text-align:right">\u0e3f'+fmt(it.amount)+'</span>';
 h+='</div>'});
@@ -742,7 +742,7 @@ igH+='<div class="acc-header" onclick="this.querySelector(\'.arr\').classList.to
 '<div class="acc-body">';
 g.items.forEach(function(it){
 igH+='<div class="day-row" style="padding-left:32px"><span class="day-name" style="font-size:11px">'+esc(it.name)+'</span>'+
-'<span style="font-size:9px;color:var(--text3);margin:0 6px">'+esc(it.card)+'</span>'+
+'<span style="font-size:9px;color:var(--text3);margin:0 6px">'+esc((function(c){try{var k=(D.cards||[]).find(function(x){return x.id===c||x.name===c;});return k?(k.name||c):(c||'');}catch(e){return c||'';}})(it.card))+'</span>'+
 '<span class="day-amt" style="font-size:10px">\u0e3f'+fmt(it.per_period)+'/mo</span>'+
 '<span style="font-size:9px;color:var(--text3);min-width:35px;text-align:right;margin-right:4px">'+(annualIncome2>0?(it.total/annualIncome2*100).toFixed(1)+'%':'')+'</span>'+
 '<span class="day-bal" style="font-size:10px;min-width:80px">\u0e3f'+fmt(it.total)+'</span></div>'});

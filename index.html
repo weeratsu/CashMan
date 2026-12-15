@@ -285,7 +285,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <button class="nav-tab" data-tab="paytax" title="Payroll & Tax"><i class="fa-solid fa-money-check-dollar"></i><span>Payroll &amp; Tax</span></button>
 <div class="nav-subwrap" data-parent="paytax"><button class="nav-sub" data-tab="paytax" data-sub="payroll-setup"><span>Payroll Setup</span></button><button class="nav-sub" data-tab="paytax" data-sub="monthly-earn"><span>Monthly Earnings</span></button><button class="nav-sub" data-tab="paytax" data-sub="monthly-plan"><span>Monthly Planning</span></button><button class="nav-sub" data-tab="paytax" data-sub="tax-calc"><span>Tax Calculator</span></button><button class="nav-sub" data-tab="paytax" data-sub="tax-exempt"><span>Tax Exemptions</span></button><button class="nav-sub" data-tab="paytax" data-sub="other-income"><span>50 Tawi</span></button></div>
 <button class="nav-tab" data-tab="bills" title="Bills & Plans"><i class="fa-solid fa-receipt"></i><span>Bills &amp; Plans</span></button>
-<div class="nav-subwrap" data-parent="bills"><button class="nav-sub" data-tab="bills" data-sub="recurring"><span>Recurring</span></button><button class="nav-sub" data-tab="bills" data-sub="installments"><span>Installments</span></button><button class="nav-sub" data-tab="bills" data-sub="planned"><span>Planned</span></button><button class="nav-sub" data-tab="bills" data-sub="cardbills"><span>Card Bills</span></button><button class="nav-sub" data-tab="bills" data-sub="utilities"><span>Utilities</span></button><button class="nav-sub" data-tab="bills" data-sub="inspay"><span>Insurance Payments</span></button></div>
+<div class="nav-subwrap" data-parent="bills"><button class="nav-sub" data-tab="bills" data-sub="recurring"><span>Recurring</span></button><button class="nav-sub" data-tab="bills" data-sub="installments"><span>Installments</span></button><button class="nav-sub" data-tab="bills" data-sub="planned"><span>Planned</span></button><button class="nav-sub" data-tab="bills" data-sub="cardbills"><span>Card Bills</span></button><button class="nav-sub" data-tab="bills" data-sub="utilities"><span>Utilities</span></button><button class="nav-sub" data-tab="bills" data-sub="inspay"><span>Insurance Payments</span></button><button class="nav-sub" data-tab="bills" data-sub="billsum"><span>Monthly Total</span></button></div>
 <button class="nav-tab" data-tab="billreminder" title="Bills Reminder"><i class="fa-solid fa-bell"></i><span>Bills Reminder</span></button>
 <button class="nav-tab" data-tab="creditcards" title="Credit Cards"><i class="fa-solid fa-credit-card"></i><span>Credit Cards</span></button>
 <div class="nav-subwrap" data-parent="creditcards"><button class="nav-sub" data-tab="creditcards" data-sub="overview"><span>Overview</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccsummary"><span>Card Summary</span></button><button class="nav-sub" data-tab="creditcards" data-sub="cctxns"><span>Card Transactions</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccdata"><span>Card Data (raw)</span></button><button class="nav-sub" data-tab="creditcards" data-sub="ccguide"><span>Card Data Guide</span></button></div>
@@ -478,7 +478,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 
 <!-- ===== BILLS & PLANS ===== -->
 <div id="tab-bills" class="tab-content">
-<div class="sub-tabs"><span class="sub-tab active" onclick="swBills(this,'recurring')">Recurring</span><span class="sub-tab" onclick="swBills(this,'installments')">Installments</span><span class="sub-tab" onclick="swBills(this,'planned')">Planned</span><span class="sub-tab" onclick="swBills(this,'cardbills')">Card Bills</span><span class="sub-tab" onclick="swBills(this,'utilities')">Utilities</span></div>
+<div class="sub-tabs"><span class="sub-tab active" onclick="swBills(this,'recurring')">Recurring</span><span class="sub-tab" onclick="swBills(this,'installments')">Installments</span><span class="sub-tab" onclick="swBills(this,'planned')">Planned</span><span class="sub-tab" onclick="swBills(this,'cardbills')">Card Bills</span><span class="sub-tab" onclick="swBills(this,'utilities')">Utilities</span><span class="sub-tab" data-bs-tab="1" onclick="swBills(this,'billsum')">Monthly Total</span></div>
 <div class="card" style="margin-bottom:10px;background:var(--primary-bg);border:1px solid var(--primary)"><div style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;font-weight:600" onclick="_toggleBulkStart()"><i id="bulk-start-chev" class="fa-solid fa-chevron-right" style="font-size:9px;transition:transform .15s"></i><i class="fa-solid fa-calendar-day"></i> Set start date for all bills</div><div id="bulk-start-body" style="display:none;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px"><span style="font-size:11px;font-weight:600"><i class="fa-solid fa-calendar-day" style="margin-right:4px"></i>Set start date for all bills:</span><input type="date" class="inp" id="bulk-start-date" style="width:150px;padding:2px 6px;font-size:11px"><label style="font-size:10px;display:flex;align-items:center;gap:3px"><input type="checkbox" id="bulk-apply-monthly" checked> Monthly</label><label style="font-size:10px;display:flex;align-items:center;gap:3px"><input type="checkbox" id="bulk-apply-yearly" checked> Yearly</label><label style="font-size:10px;display:flex;align-items:center;gap:3px"><input type="checkbox" id="bulk-apply-inst" checked> Installments</label><button class="btn btn-primary" style="font-size:10px;padding:4px 12px" onclick="applyBulkStartDate()"><i class="fa-solid fa-wand-magic-sparkles"></i> Apply</button><span style="font-size:9px;color:var(--text3)">Applies to Monthly &amp; Yearly (Starts) and Installments (Hide Before). Leave blank + Apply to clear. Overwrites existing per-bill start dates.</span></div></div>
 
 <!-- SUB: Recurring -->
@@ -726,7 +726,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="data/wht_income.js" onerror="window.WHT_INCOME=[]"></script>
 <script src="js/ui-otherincome.js?v=16"></script>
 <script src="js/ui-monthlyplan.js?v=23"></script>
-<script src="js/ui-bills.js?v=374"></script>
+<script src="js/ui-bills.js?v=375"></script>
 <script src="js/ui-recurtabs.js?v=1"></script>
 <script src="js/ui-brcat.js?v=2"></script>
 <script src="js/ui-instplanned.js?v=10"></script>
@@ -751,7 +751,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-leave.js?v=9"></script>
 <script src="js/ui-leavebal.js?v=17"></script>
 <script src="js/ui-cardstatus.js?v=4"></script>
-<script src="js/ui-cbview.js?v=23"></script>
+<script src="js/ui-cbview.js?v=24"></script>
 <script src="js/help-data.js?v=254"></script>
 <script src="js/trx-io.js?v=269"></script>
 <script src="js/retirement-calc.js?v=254"></script>
@@ -785,10 +785,13 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-balrecent.js?v=1"></script>
 <script src="js/ui-baltabs.js?v=1"></script>
 <script src="js/ui-pkpct.js?v=1"></script>
+<script src="js/ui-lmlink.js?v=3"></script>
+<script src="js/ui-fontfix.js?v=1"></script>
+<script src="js/ui-billsum.js?v=4"></script>
 <script src="js/ui-recvbal.js?v=3"></script>
 <script src="js/ui-insurance.js?v=25"></script>
 <script src="js/ui-setupnav.js?v=3"></script>
-<script src="js/ui-periodview.js?v=19"></script>
+<script src="js/ui-periodview.js?v=22"></script>
 <script src="js/ui-navgroup.js?v=4"></script>
 <!-- utility_log.js is REWRITTEN by the parser on every run. Load it with a per-load cache-bust
      timestamp (document.write keeps it synchronous & in-order, so ui-utilities.js / app.js below
