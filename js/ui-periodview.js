@@ -197,7 +197,7 @@
       h1 += '<th colspan="' + span + '" class="pv-g" style="border-top:3px solid ' + color + '"><span class="pv-tg" onclick="pvColl(\'' + E(key) + '\')">' + (c ? '⊞' : '⊟') + '</span> ' + E(name) + '</th>';
       if (!c) cols.forEach(function (x) { if (!shown(x.id)) return; var es = isEst(x.id), fl = key !== 'CARDS' && key !== 'INC' && key !== 'WD';
         h2 += '<th class="pv-c" title="' + E(x.label) + (fl ? ' · คลิก ☆ เพื่อติ๊ก/เอาออก ประมาณการ' : '') + '"' + (es ? ' style="font-style:italic;color:var(--text3)"' : '') + '>' + (fl ? '<span style="cursor:pointer;color:' + (es ? '#d97706' : 'var(--text3)') + '" onclick="pvEst(\'' + encodeURIComponent(x.id).replace(/'/g, '%27') + '\')">' + (es ? '★' : '☆') + '</span> ' : '') + E(x.label) + (x.due ? '<div class="pv-d">จ่าย ' + x.due + '</div>' : '') + '</th>'; });
-      h2 += '<th class="pv-c pv-tot" style="background:color-mix(in srgb,' + color + ' 16%,transparent)">รวม</th>';
+      h2 += '<th class="pv-c pv-tot" style="background:color-mix(in srgb,' + color + ' 16%,var(--bg3,#f1f5f9))">รวม</th>';
     }
     var PAL = ['#2563eb', '#16a34a', '#ea580c', '#9333ea', '#0891b2', '#db2777', '#ca8a04', '#475569', '#0d9488', '#dc2626'];
     if (C.incomes.length) grpHead('INC', 'รายรับ', C.incomes, '#16a34a');
@@ -234,7 +234,7 @@
       '#pv-wrap{overflow:auto;max-height:72vh;border:1px solid var(--border);border-radius:8px}' +
       '#pv-t{border-collapse:separate;border-spacing:0;font-size:11px;white-space:nowrap}' +
       '#pv-t th{position:sticky;top:0;background:var(--bg3,#f1f5f9);z-index:2;padding:4px 8px;font-size:10px;font-weight:700;color:var(--text2);border-bottom:1px solid var(--border);border-right:1px solid var(--border)}' +
-      '#pv-t thead tr:nth-child(2) th{top:26px}' +
+      '#pv-t thead tr:nth-child(2) th{top:var(--pv-h1,26px)}#pv-t thead tr:first-child th{white-space:nowrap}#pv-t thead th[rowspan]{z-index:5}' +
       '#pv-t td{padding:4px 8px;border-bottom:1px solid var(--border);border-right:1px solid var(--border)}' +
       '#pv-t .pv-st{position:sticky;left:0;z-index:3;background:var(--bg2,#fff);width:96px;min-width:96px;max-width:96px;box-sizing:border-box;white-space:nowrap;overflow:hidden} #pv-t .pv-st2{position:sticky;left:96px;z-index:3;background:var(--bg2,#fff);width:96px;min-width:96px;max-width:96px;box-sizing:border-box;white-space:nowrap;overflow:hidden;box-shadow:2px 0 0 var(--border,#e3e6ee)}' +
       '#pv-t th.pv-st,#pv-t th.pv-st2{z-index:4;background:var(--bg3,#f1f5f9)}' +
@@ -284,6 +284,10 @@
     if (ic === '🐱' || e._pet) return '🐱 Recurring · Daily Living & Pets' + (e._pr || /pro-rated/.test(d) ? ' (คิดตามวันที่เหลือของเดือนแรก)' : ' (Cat expense ฿/เดือน)'); if (ic.indexOf('🍽') === 0 || d === 'Living') return '🍽 Recurring · Daily Living (฿/วัน)';
     if (ic === '📋') return '🔁 Recurring · Monthly'; if (ic === '📆') return '📅 Recurring · Yearly'; if (ic === '📅') return '🧾 Planned'; if (ic === '💳') return '💳 Installments';
     if (ic === '💰') return e.info === 'Full' ? '📅 Recurring · Yearly (รับ)' : '🔁 Recurring / Planned (รับ)'; return g ? '· ' + g : ''; }
+
+  // Dec 15 2026: 2-row sticky header — row 2 sits under row 1's REAL height (row 1 can be taller than 26px)
+  function pvHdrFix() { var t = document.getElementById('pv-t'); if (!t) return; var r = t.querySelector('thead tr'); if (!r) return; var h = Math.round(r.getBoundingClientRect().height); if (h && t._h1 !== h) { t._h1 = h; t.style.setProperty('--pv-h1', h + 'px'); } }
+  setInterval(pvHdrFix, 500); window.addEventListener('resize', pvHdrFix);
   function pop(title, body) {
     var o = document.getElementById('pv-ov'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'pv-ov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px';

@@ -158,7 +158,7 @@
         g += '<button data-day="' + k + '" class="' + (k === iso(T()) ? 'td ' : '') + (k === S.selDay ? 'sl ' : '') + (we ? 'we' : '') + '">' + d + '<span class="dt">' + dots + '</span></button>'; }
       g += '</div>'; var sd = S.selDay || iso(T()), SL = (by[sd] || []);
       return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><button class="ib" data-mon="-1">‹</button><b style="flex:1;text-align:center;font-size:16px">' + TF[b.getMonth()] + ' ' + b.getFullYear() + '</b><button class="ib" data-mon="1">›</button></div>' + h + g +
-        '<div class="sec">' + (sd === iso(T()) ? '● วันนี้ · ' : '') + dshort(sd) + '</div>' + ((tby[sd] || []).length ? '<div class="d" style="margin:2px 0 4px;font-weight:700">☑ To-Do (' + tby[sd].length + ')</div>' + tby[sd].map(tdCard).join('') + (SL.length ? '<div class="d" style="margin:8px 0 4px;font-weight:700">🧾 บิล (' + SL.length + ')</div>' : '') : '') + (SL.length ? SL.map(function (o) { return o.paid ? '<div class="cd" style="opacity:.6"><div class="mm"><div class="n">' + E(o.name) + '</div><div class="d"><span class="tg g">✓ จ่ายแล้ว</span></div></div><div class="a">' + B(o.amount) + '</div></div>' : billCard(o); }).join('') : ((tby[sd] || []).length ? '' : '<div class="em">ไม่มีรายการ</div>')); }
+        '<div class="sec">' + (sd === iso(T()) ? '● วันนี้ · ' : '') + dshort(sd) + '<span style="display:flex;gap:6px"><a data-add="task" data-addd="' + sd + '">+ Task</a><a data-add="bill" data-addd="' + sd + '">+ บิล</a></span></div>' + ((tby[sd] || []).length ? '<div class="d" style="margin:2px 0 4px;font-weight:700">☑ To-Do (' + tby[sd].length + ')</div>' + tby[sd].map(tdCard).join('') + (SL.length ? '<div class="d" style="margin:8px 0 4px;font-weight:700">🧾 บิล (' + SL.length + ')</div>' : '') : '') + (SL.length ? SL.map(function (o) { return o.paid ? '<div class="cd" style="opacity:.6"><div class="mm"><div class="n">' + E(o.name) + '</div><div class="d"><span class="tg g">✓ จ่ายแล้ว</span></div></div><div class="a">' + B(o.amount) + '</div></div>' : billCard(o); }).join('') : ((tby[sd] || []).length ? '' : '<div class="em">ไม่มีรายการ</div>')); }
     var y = S.yr, O2 = occ(new Date(y, 0, 1), new Date(y, 11, 31)), M = []; for (var m = 0; m < 12; m++) M.push({ out: 0, inc: 0, n: 0, cat: {} });
     O2.forEach(function (o) { var d = asD(o.due); if (!d || d.getFullYear() !== y) return; var r = M[d.getMonth()], a = +o.amount || 0; r.n++;
       if (isInc(o)) { r.inc += a; return; } r.out += a; var c = o.kind === 'Card Statement' ? '💳 บัตรเครดิต' : catName(o.type); (r.cat[c] = r.cat[c] || { s: 0, L: [] }).s += a; r.cat[c].L.push(o); });
@@ -247,7 +247,12 @@
       [['todos', '✅ To-Do / วันลา'], ['vehicles', '🚗 รถ / เติมน้ำมัน'], ['m:ins', '🛡️ ประกัน (มือถือ)'], ['bills|inspay', '🛡️ Insurance Payments (เต็ม)'], ['creditcards', '💳 Credit Cards'], ['timeline', '📈 Timeline'], ['periodview', '🗓️ Period View'], ['setup', '⚙️ Setup']]
         .map(function (x) { return '<button data-full="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
       '<button data-sync="1">🔄 Sync กับ Google Sheet</button><button data-fullv="1">🖥️ เปิดเวอร์ชันเต็ม</button></div>'); }
-  function quick() { sheet('<h3>บันทึกเร็ว</h3><div class="menu"><button data-full="vehicles">⛽ เติมน้ำมัน</button><button data-full="todos">🏖️ วันลา / To-Do</button><button data-go="accts">💰 แก้ยอดบัญชี</button><button data-full="bills|planned">🧾 เพิ่มรายการจ่าย (Planned)</button></div>'); }
+  // v16: add task / bill from mobile (uses the app's own Add popups, raised above the mobile overlay)
+  function addNew(kind, iso) { close(); var f = kind === 'task' ? window.addTodo : window.addPlanned; if (typeof f !== 'function') return goFull(kind === 'task' ? 'todos' : 'bills|planned');
+    try { f(iso || ''); } catch (e) { console.warn('m add', e); return; }
+    var id = kind === 'task' ? 'todo-add-ov' : 'pl-add-ov', seen = 0, n = 0;   // the app's own Add popups (z-index 10000, above the mobile overlay)
+    var iv = setInterval(function () { var ov = document.getElementById(id); if (ov) seen = 1; if ((seen && !ov) || ++n > 3000 || (!seen && n > 15)) { clearInterval(iv); render(); } }, 200); }
+  function quick() { sheet('<h3>บันทึกเร็ว</h3><div class="menu"><button data-full="vehicles">⛽ เติมน้ำมัน</button><button data-full="todos">🏖️ วันลา / To-Do</button><button data-go="accts">💰 แก้ยอดบัญชี</button><button data-add="bill">🧾 เพิ่มรายการจ่าย / รับ (Planned)</button><button data-add="task">☑ เพิ่ม Task</button></div>'); }
   function goFull(t) { if (t === 'm:ins') { close(); S.tab = 'ins'; return render(); } close(); var p = t.split('|'); hide(); var sub = p[1] && document.querySelector('.nav-sub[data-tab="' + p[0] + '"][data-sub="' + p[1] + '"]'), tb = document.querySelector('.nav-tab[data-tab="' + p[0] + '"]');
     try { (sub || tb).click(); } catch (e) { } showBack(); }
   // ---------- frame ----------
@@ -258,7 +263,7 @@
     w.innerHTML = '<div class="mt"><b>' + TT[S.tab] + '</b><button class="ib" data-sync="1">🔄</button></div><div class="ms">' + body + '</div>' + (S.tab === 'home' ? '<button class="fab" data-quick="1">+</button>' : '') +
       '<div class="nv">' + NAV.map(function (n) { return '<button data-go="' + n[0] + '" class="' + (S.tab === n[0] ? 'on' : '') + '"><i>' + n[1] + '</i>' + n[2] + '</button>'; }).join('') + '</div>';
     if (keep) w.querySelector('.ms').scrollTop = y; w._tab = S.tab; }
-  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick],[data-bank],[data-acc],[data-insf],[data-insd],[data-inspay],[data-insre],[data-insx]'); if (!t) return; var d = t.dataset;
+  function click(e) { var t = e.target.closest('[data-go],[data-pay],[data-done],[data-bill],[data-cal],[data-mon],[data-day],[data-yr],[data-ym],[data-mo],[data-inst],[data-ed],[data-full],[data-fullv],[data-sync],[data-quick],[data-bank],[data-acc],[data-add],[data-insf],[data-insd],[data-inspay],[data-insre],[data-insx]'); if (!t) return; var d = t.dataset;
     if (d.insf != null) { localStorage.setItem('m_insf', d.insf); return render(); }
     if (d.insx) return close();
     if (d.inspay) { close(); var q = d.inspay.split('|'); window.ipPay && ipPay(q[0], q[1], q[2]); return; }
@@ -271,7 +276,7 @@
     if (d.bill) { S.bill = d.bill; return render(); } if (d.cal) { S.cal = d.cal; return render(); } if (d.ym) { S.ymode = d.ym; return render(); }
     if (d.mon) { var b = S.ym || new Date(T().getFullYear(), T().getMonth(), 1); S.ym = new Date(b.getFullYear(), b.getMonth() + +d.mon, 1); S.selDay = null; return render(); }
     if (d.day) { S.selDay = d.day; return render(); } if (d.yr) { S.yr += +d.yr; S.open = {}; return render(); } if (d.mo != null) { S.open['m' + d.mo] = !S.open['m' + d.mo]; return render(); }
-    if (d.inst != null) return instSheet(+d.inst); if (d.ed) return edBal(d.ed); if (d.quick) return quick(); if (d.full) return goFull(d.full);
+    if (d.inst != null) return instSheet(+d.inst); if (d.ed) return edBal(d.ed); if (d.add) return addNew(d.add, d.addd || ''); if (d.quick) return quick(); if (d.full) return goFull(d.full);
     if (d.fullv) { localStorage.setItem('cm_full', '1'); location.reload(); return; }
     if (d.sync) { try { (window.cmSheetSyncNow || window.cmSyncPush)(); if (typeof toast === 'function') toast('🔄 กำลัง sync…'); } catch (er) { } setTimeout(render, 2500); } }
   function show() { var w = document.getElementById('mapp'); if (w) { w.style.display = ''; document.body.classList.add('m-on'); var b = document.getElementById('mback'); if (b) b.remove(); render(); } }
