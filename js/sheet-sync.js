@@ -33,9 +33,9 @@
     if(typeof D==='undefined'||!D||!D.profile){ badge('⚠ no data to push','var(--error,#c33)'); return; }
     if(!isReal(D)){ badge('⚠ local data empty - not pushed','var(--error,#c33)'); console.warn('CashMan: data looks empty - not pushed'); return; }
     badge('↑ pushing to Sheet…');
-    post(JSON.parse(JSON.stringify(D))).then(function(res){
+    var _out=null; __call(cfg.endpoint+'?action=all&token='+encodeURIComponent(cfg.readToken||cfg.writeToken)+'&t='+Date.now(),undefined,3).then(function(rs){ var rm=(rs&&rs.ok&&rs.data)||null, lc=JSON.parse(JSON.stringify(D)); _out=(rm&&rm.profile&&getBase())?merged(lc,rm):lc; return post(_out); }).then(function(res){
       if(!res||!res.ok) throw new Error((res&&res.error)||'push failed');
-      setBase(JSON.parse(JSON.stringify(D))); dirty(false); badge('✓ pushed to Sheet','var(--success,#2a7)'); console.log('CashMan: pushed to Sheet OK');
+      setBase(_out); dirty(false); badge('✓ pushed to Sheet','var(--success,#2a7)'); console.log('CashMan: pushed to Sheet OK');
     }).catch(function(e){ if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('⚠ push failed: '+String((e&&e.message)||e).slice(0,70),'var(--error,#c33)'); console.warn('CashMan push failed:',e); });
   };
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
@@ -107,6 +107,8 @@
     if(J(l)===J(r)) return l;
     if(J(l)===J(b)) return r;          // only remote changed
     if(J(r)===J(b)) return l;          // only local changed
+    if(isObj(l)&&isObj(r)&&('balance' in l||'balance' in r)&&J(l.balance)!==J(r.balance)&&J(l.balance)!==J(b&&b.balance)&&J(r.balance)!==J(b&&b.balance)){   // v13: both sides changed a balance → newest date wins
+      var lk=String(l.balance_date||'')+String(l.balance_ts||''), rk=String(r.balance_date||'')+String(r.balance_ts||''); if(rk>lk){ var t2=l; l=r; r=t2; } }
     if(isObj(l)&&isObj(r)){ var o={}, ks={}; [b||{},l,r].forEach(function(x){ Object.keys(x).forEach(function(k){ ks[k]=1; }); });
       Object.keys(ks).forEach(function(k){ var bb=isObj(b)?b[k]:undefined, lv=l[k], rv=r[k];
         if(lv===undefined&&rv===undefined) return;
@@ -133,6 +135,28 @@
     return m;
   }
   window.__cmMerge3=m3;
+  // v13: rebuild balances from the newest Balance Log / Pocket Log entry (logs survive merges) — preview, then apply
+  window.cmRestoreBalances=function(){
+    if(typeof D==='undefined'||!D) return; var key=function(e){ return String(e.date||'')+'|'+String(e.ts||''); }, ch=[];
+    var lastA={}; (D.balance_log||[]).forEach(function(e){ if(e&&e.acct&&(!lastA[e.acct]||key(e)>key(lastA[e.acct]))) lastA[e.acct]=e; });
+    var lastP={}; (D.pocket_log||[]).forEach(function(e){ if(e&&e.pocket_id&&(!lastP[e.pocket_id]||key(e)>key(lastP[e.pocket_id]))) lastP[e.pocket_id]=e; });
+    (D.accounts||[]).forEach(function(a){ var P=Array.isArray(a.pockets)?a.pockets:[];
+      P.forEach(function(p){ var e=lastP[p.id]; if(e&&String(e.date||'')>=String(p.balance_date||'')&&Math.abs((+e.balance||0)-(+p.balance||0))>0.004) ch.push({k:'p',a:a,p:p,e:e}); });
+      if(!P.length){ var e=lastA[a.id]; if(e&&String(e.date||'')>=String(a.balance_date||'')&&Math.abs((+e.balance||0)-(+a.balance||0))>0.004) ch.push({k:'a',a:a,e:e}); } });
+    var F=function(n){ return (+n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+    var o=document.createElement('div'); o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10070;display:flex;align-items:center;justify-content:center;padding:12px';
+    o.innerHTML='<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(640px,96vw);max-height:90vh;overflow:auto;box-sizing:border-box"><h3 style="margin:0 0 8px;font-size:14px">♻️ กู้ยอดจาก Log ล่าสุด</h3>'+
+      (ch.length?'<table class="tbl" style="width:100%;font-size:11px"><thead><tr><th>บัญชี / Pocket</th><th class="r">ตอนนี้</th><th class="r">จาก Log</th><th>วันที่ Log</th></tr></thead><tbody>'+ch.map(function(c){ return '<tr><td>'+(c.a.name||c.a.id)+(c.p?' › '+(c.p.name||c.p.id):'')+'</td><td class="r" style="color:var(--text3)">'+F(c.p?c.p.balance:c.a.balance)+'</td><td class="r" style="font-weight:700">'+F(c.e.balance)+'</td><td style="font-size:10px">'+(c.e.date||'')+(c.e.ts?' '+String(c.e.ts).slice(11,16):'')+'</td></tr>'; }).join('')+'</tbody></table>'
+        :'<div style="color:var(--success);font-size:12px">✓ ยอดตรงกับ Log ล่าสุดแล้ว ไม่มีอะไรต้องกู้</div>')+
+      '<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="btn btn-ghost" id="rb-no">Cancel</button>'+(ch.length?'<button class="btn btn-primary" id="rb-ok">✓ กู้ '+ch.length+' รายการ</button>':'')+'</div></div>';
+    document.body.appendChild(o); var close=function(){ o.remove(); };
+    var ok=function(){ ch.forEach(function(c){ var t=c.p||c.a; t.balance=+c.e.balance; t.balance_date=c.e.date||t.balance_date; t.balance_ts=c.e.ts||''; });
+      (D.accounts||[]).forEach(function(a){ if(Array.isArray(a.pockets)&&a.pockets.length&&ch.some(function(c){ return c.a===a&&c.p; })){ a.balance=Math.round(a.pockets.reduce(function(s,p){ return s+(+p.balance||0); },0)*100)/100;
+        a.balance_date=a.pockets.reduce(function(m,p){ return String(p.balance_date||'')>m?String(p.balance_date):m; },''); } });
+      close(); try{ saveD(); }catch(e){} try{ renderAllTabs(); }catch(e){} if(typeof toast==='function') toast('♻️ กู้ยอดแล้ว '+ch.length+' รายการ'); };
+    o.querySelector('#rb-no').onclick=close; var b=o.querySelector('#rb-ok'); if(b) b.onclick=ok;
+    o.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); if(e.key==='Enter'&&b){ e.preventDefault(); ok(); } }); (b||o.querySelector('#rb-no')).focus();
+  };
   function push(){
     if(_syncPaused()){ return; }           // sync paused -> local-only, never push
     if(!pulledOnce){ return; }            // wait for the first Sheet read (pull will push afterwards if needed)
@@ -191,7 +215,7 @@
         var rl=remote.last_modified||'', ll=(typeof D!=='undefined'&&D&&D.last_modified)||'';
         if(first && _llBoot) ll=_llBoot;   // v11: ignore load-time auto-save timestamps on first pull
         var lReal=(typeof D!=='undefined')&&isReal(D), rReal=isReal(remote);
-        var takeRemote = rReal && ( !lReal || rl>ll || (first && !hadLocal) );   // real Sheet beats empty local, always
+        var takeRemote = rReal && ( !lReal || rl>ll || (first && !hadLocal) || (first && !getBase() && !dirty()) );   // v13: no agreed base + nothing unsent → trust Sheet (stale phone can't overwrite)   // real Sheet beats empty local, always
         if(!rReal && lReal){ gen++; dirty(true); schedule(0); badge('\u2191 restoring Sheet from local\u2026'); return; } // Sheet empty/broken -> repair from local
         if(takeRemote){
           setBase(remote);                         // v12: this is now the agreed copy
