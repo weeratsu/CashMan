@@ -107,7 +107,7 @@ if(mode==='date'&&!due){var er2=document.getElementById('ta-err');if(er2)er2.tex
 var recur=g('ta-recur')||'none';
 var d0=due?new Date(due+'T00:00:00'):new Date();
 var t={id:_todoId(),title:title,note:g('ta-note'),url:g('ta-url'),
- deadline_mode:mode,due_date:mode==='date'?due:'',due_time:g('ta-time'),deadline_date:(mode==='date'&&g('ta-dl')&&g('ta-dl')>due)?g('ta-dl'):'',
+ deadline_mode:mode,due_date:mode==='date'?due:'',due_time:g('ta-time'),deadline_date:(g('ta-dl')&&(mode!=='date'||g('ta-dl')>=due))?g('ta-dl'):'',
  recur:recur,recur_every:Math.max(1,parseInt(g('ta-every'))||1),
  recur_dow:(recur==='weekly'&&g('ta-dow')!=='')?parseInt(g('ta-dow')):d0.getDay(),
  recur_dom:d0.getDate(),recur_month:d0.getMonth()+1,recur_until:recur!=='none'?g('ta-until'):'',
@@ -799,7 +799,7 @@ function todoEditSave(id){
  if(mode==='date'&&!due){var er2=document.getElementById('ta-err');if(er2)er2.textContent='Pick a date (or set Due to None/ASAP)';return;}
  t.title=title;t.note=g('ta-note');t.url=g('ta-url');t.category=g('ta-cat')||t.category;t.priority=parseInt(g('ta-pri'))||2;
  t.deadline_mode=mode;t.due_date=mode==='date'?due:'';t.due_time=g('ta-time');
- var dl=g('ta-dl');t.deadline_date=(mode==='date'&&dl&&dl>due)?dl:'';
+ var dl=g('ta-dl');t.deadline_date=(dl&&(mode!=='date'||dl>=due))?dl:'';  // Dec 17 2026: keep deadline for ASAP/none tasks too
  var rc=g('ta-recur')||'none';if(rc!==t.recur){t.recur=rc;if(rc!=='none'&&t.due_date){var d0=new Date(t.due_date+'T00:00:00');t.recur_dow=d0.getDay();t.recur_dom=d0.getDate();t.recur_month=d0.getMonth()+1;}}
  if(rc!=='none'){t.recur_every=Math.max(1,parseInt(g('ta-every'))||1);t.recur_until=g('ta-until');
   if(rc==='weekly'&&g('ta-dow')!=='')t.recur_dow=parseInt(g('ta-dow'));}

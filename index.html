@@ -261,6 +261,11 @@ div[style*="overflow-x:auto"]::-webkit-scrollbar-thumb{background:var(--border,#
   .todo-tbl td.todo-st{flex:1 1 100%}
   .todo-tbl input.inp-inline{width:100%!important}
   .todo-meta{width:100%}
+  /* Dec 17 2026: phone card — status on its own line, edit/done/✕ buttons in a tidy row (no overlap) */
+  .todo-tbl tr.todo-r1 td.todo-st{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 8px;justify-content:space-between}
+  .todo-tbl tr.todo-r1 td.todo-st *{position:static!important;float:none!important;transform:none!important}
+  .todo-tbl tr.todo-r1 td:last-child:not(.todo-st){flex:1 1 100%;display:flex!important;gap:8px;justify-content:flex-end;align-items:center}
+  .todo-tbl tr.todo-r1 td button{position:static!important;margin:0!important;flex:0 0 auto}
 }
 </style>
 <style>/* v-dark-input: readable text in inputs/selects (esp. focused) in dark mode */
@@ -743,7 +748,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 <script src="js/ui-creditcards.js?v=320"></script>
 
 <script src="js/ui-timeline.js?v=259"></script>
-<script src="js/ui-dashboard.js?v=338"></script>
+<script src="js/ui-dashboard.js?v=339"></script>
 <script src="js/ui-calbillpill.js?v=7"></script>
 <script src="js/ui-calmonth.js?v=3"></script>
 <script src="js/ui-partialpay.js?v=6"></script>
@@ -759,7 +764,7 @@ html.dark input[type=date],html.dark input[type=time]{color-scheme:dark}
 
 <script src="js/ui-billreminder.js?v=356"></script>
 <script src="js/ui-stmtkids.js?v=2"></script>
-<script src="js/ui-todos.js?v=326"></script>
+<script src="js/ui-todos.js?v=327"></script>
 <script src="js/ui-todoview.js?v=1"></script>
 <script src="js/ui-wishlist.js?v=257"></script>
 <script src="js/ui-folders.js?v=1"></script>
