@@ -245,7 +245,7 @@ var _cbPaidNow=(typeof cbPaidRec==='function')?cbPaidRec(c.name,y,m,_cbPer):null
 try{var _t0=_cbToday();if(y===_t0.y&&m===_t0.m){_cbSnap=_cbSnap||{};_cbSnap[c.name]={due:Math.round(((_cbPaidNow&&_cbPaidNow.paid)?0:eff)*100)/100,eff:Math.round(eff*100)/100,
   inst:_cbInstLeft(c),
   items:(function(){try{var L=[];((data[c.name]&&data[c.name].items)||[]).forEach(function(o){var v=+(o.amount||o.remaining||0);if(Math.abs(v)>0.005)L.push({n:String(o.name||o.kind||''),k:String(o.kind||''),v:Math.round(v*100)/100});});
-    var cid=c.id||((D.cards||[]).find(function(x){return x.name===c.name;})||{}).id;[c.name,cid].filter(function(x,i,a){return x&&a.indexOf(x)===i;}).forEach(function(k){(ccCalcDebt(k).items||[]).forEach(function(o){if(o.remaining>0.005&&!o._future)L.push({n:String(o.name||''),k:'ผ่อนคงเหลือ',v:Math.round(o.remaining*100)/100,note:String(o.note||'')});});});return L;}catch(e){return [];}})(),
+    var cid=c.id||((D.cards||[]).find(function(x){return x.name===c.name;})||{}).id;[c.name,cid].filter(function(x,i,a){return x&&a.indexOf(x)===i;}).forEach(function(k){(ccCalcDebt(k).items||[]).forEach(function(o){if(o.remaining>0.005&&!o._future)L.push({n:String(o.name||''),k:'Installments left',v:Math.round(o.remaining*100)/100,note:String(o.note||'')});});});return L;}catch(e){return [];}})(),
   paid:!!(_cbPaidNow&&_cbPaidNow.paid),period:_cbPerEff||'',deadline:(_cbStmtOcc0(data,c.name)||'')};}}catch(_e){}
 _cbDefaultOpenMap[c.name]=false;// v338: default collapsed (user Oct 26)
 var _cbIsOpen=(_cbOpen[c.name]===undefined)?_cbDefaultOpenMap[c.name]:_cbOpen[c.name];
@@ -269,7 +269,7 @@ if(eff>0&&_cbPr&&_cbPr.paid){h+='<span style="font-size:9px;font-weight:700;padd
 else if(eff>0){h+='<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--warning-bg);color:var(--warning);border:1px solid var(--warning)"><i class="fa-solid fa-hourglass-half"></i> TO PAY</span>';}
 else{h+='<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--bg3);color:var(--text3);border:1px solid var(--border)"><i class="fa-solid fa-minus"></i> NO CHARGES</span>';}
 h+='<span style="font-size:9px;color:var(--text3)">Planned pay '+payTxt+' &middot; <b style="color:var(--warning)">deadline '+dlTxt+'</b></span>';
-if(_cbPer){h+='<span title="statement period (billing cycle this box belongs to)" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--primary-bg,rgba(59,130,246,0.12));color:var(--primary);border:1px solid var(--primary)"><i class="fa-solid fa-calendar-days" style="font-size:8px;margin-right:3px"></i>\u0e07\u0e27\u0e14 '+_cbPer+'</span>';}
+if(_cbPer){h+='<span title="statement period (billing cycle this box belongs to)" style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--primary-bg,rgba(59,130,246,0.12));color:var(--primary);border:1px solid var(--primary)"><i class="fa-solid fa-calendar-days" style="font-size:8px;margin-right:3px"></i>Period '+_cbPer+'</span>';}
 h+='<span style="flex:1"></span>';
 h+='<span style="font-size:11px">Effective: <span style="font-family:var(--mono);font-weight:700;color:var(--error)">\u0e3f'+fmt(eff)+'</span></span>';
 h+='</div>';
@@ -297,7 +297,7 @@ h+='<tr><td>'+esc(ch.name)+(_chPer?' <span style="font-size:8px;color:var(--prim
 // BREAKDOWN (real PDF statement): other spend = PDF total \u2212 auto-detected charges (installment+recurring).
 // Shows what the bank billed beyond the itemised charges, so the PDF total reconciles.
 if(o._pdfDriven){var _oth=Math.round(((o.amount||0)-kids.reduce(function(sx,c){return sx+(c.amount||0);},0))*100)/100;
-if(_oth>0.009){h+='<tr><td style="color:var(--text2)"><i class="fa-solid fa-receipt" style="font-size:8px;color:var(--text3);margin-right:4px"></i>\u0e2a\u0e48\u0e27\u0e19\u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d (other spend)</td><td style="font-size:9px;color:var(--text3)">\u0e22\u0e2d\u0e14\u0e1a\u0e34\u0e25 \u2212 \u0e1c\u0e48\u0e2d\u0e19/recurring</td><td></td><td class="r" style="font-family:var(--mono);color:var(--text2)">\u0e3f'+fmt(_oth)+'</td></tr>';}}
+if(_oth>0.009){h+='<tr><td style="color:var(--text2)"><i class="fa-solid fa-receipt" style="font-size:8px;color:var(--text3);margin-right:4px"></i>Other spend</td><td style="font-size:9px;color:var(--text3)">statement \u2212 installments/recurring</td><td></td><td class="r" style="font-family:var(--mono);color:var(--text2)">\u0e3f'+fmt(_oth)+'</td></tr>';}}
 }else{
 h+='<tr><td>'+esc(o.name)+(o.info?' <span style="font-size:8px;color:var(--text3)">'+esc(o.info)+'</span>':'')+_cbPayBadge(o)+'</td><td style="font-size:9px;color:var(--text3)">'+esc(o.kind)+'</td><td style="font-size:9px">'+fmtDate(_billISO(o.orig_due||o.due))+'</td><td class="r" style="font-family:var(--mono)">\u0e3f'+fmt(o.amount)+'</td></tr>';
 }
@@ -464,13 +464,13 @@ var detail='<tr class="m-detail" data-mrow="'+i+'" style="'+(open?'':'display:no
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Effective pay</div><div style="padding:3px 0">'+effTxt+'</div></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Deadline</div><div style="display:flex;align-items:center">'+dlHtml+'</div></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Starts</div><div style="display:flex;align-items:center">'+startHtml+'</div></div>'+
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="\u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49 (arrears)=\u0e1a\u0e31\u0e15\u0e23/\u0e04\u0e48\u0e32\u0e44\u0e1f/\u0e04\u0e48\u0e32\u0e19\u0e49\u0e33 \u00b7 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49 (advance)=Netflix/iCloud">Billing</div>'+'<select class="sel" style="font-size:9px;width:118px" data-mi="'+i+'" data-f="billing_mode" onchange="readAll();D.monthly['+i+'].billing_mode=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="advance"'+((m.billing_mode==='advance')?' selected':'')+'>\u2192 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49</option><option value="arrears"'+((m.billing_mode==='advance')?'':' selected')+'>\u2190 \u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49</option></select></div>'+
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Period</div>'+'<select class="sel" style="font-size:9px;width:118px" data-mi="'+i+'" data-f="period_rule" onchange="readAll();D.monthly['+i+'].period_rule=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="prev"'+((m.period_rule==='prev')?' selected':'')+'>\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e01\u0e48\u0e2d\u0e19 statement (prev)</option><option value="same"'+((m.period_rule==='prev')?'':' selected')+'>\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a statement (same)</option></select></div>'+
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="\u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49 (arrears)=\u0e1a\u0e31\u0e15\u0e23/\u0e04\u0e48\u0e32\u0e44\u0e1f/\u0e04\u0e48\u0e32\u0e19\u0e49\u0e33 \u00b7 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49 (advance)=Netflix/iCloud">Billing</div>'+'<select class="sel" style="font-size:9px;width:118px" data-mi="'+i+'" data-f="billing_mode" onchange="readAll();D.monthly['+i+'].billing_mode=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="advance"'+((m.billing_mode==='advance')?' selected':'')+'>\u2192 pay in advance</option><option value="arrears"'+((m.billing_mode==='advance')?'':' selected')+'>\u2190 pay after use</option></select></div>'+
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Period</div>'+'<select class="sel" style="font-size:9px;width:118px" data-mi="'+i+'" data-f="period_rule" onchange="readAll();D.monthly['+i+'].period_rule=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="prev"'+((m.period_rule==='prev')?' selected':'')+'>month before statement (prev)</option><option value="same"'+((m.period_rule==='prev')?'':' selected')+'>same month as statement (same)</option></select></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Ends</div><div style="display:flex;align-items:center">'+endHtml+'</div></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="Link this recurring bill to a utility so months with a real UtilityLog bill skip this forecast (no double-count). Saves automatically.">Utility link</div><div style="display:flex;align-items:center"><select class="sel" style="font-size:9px;width:110px" data-mi="'+i+'" data-f="util_link" onchange="D.monthly['+i+'].util_link=this.value;saveD();if(typeof simulate===\'function\')simulate();if(typeof toast===\'function\')toast(\'\\u2705 Saved\')"><option value=""'+(!m.util_link?' selected':'')+'>\u2014 None</option><option value="electric"'+(m.util_link==='electric'?' selected':'')+'>\u26a1 Electricity</option><option value="water"'+(m.util_link==='water'?' selected':'')+'>\ud83d\udca7 Water</option></select></div></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="Link this recurring bill to a credit card so months with a real statement (from card_bills) skip this forecast (no double-count). Saves automatically.">Card link</div><div style="display:flex;align-items:center"><select class="sel" style="font-size:9px;width:110px" data-mi="'+i+'" data-f="card_link" onchange="D.monthly['+i+'].card_link=this.value;saveD();if(typeof simulate===\'function\')simulate();if(typeof toast===\'function\')toast(\'\\u2705 Saved\')"><option value=""'+(!m.card_link?' selected':'')+'>\u2014 None</option>'+((D.cards||[]).map(function(_c){return '<option value="'+esc(_c.name)+'"'+(m.card_link===_c.name?' selected':'')+'>\ud83d\udcb3 '+esc(_c.name)+'</option>';}).join(''))+'</select></div></div>'+
 
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0;grid-column:1/-1"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Remarks</div><textarea class="inp" rows="2" placeholder="\u0e42\u0e19\u0e49\u0e15\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e40\u0e15\u0e34\u0e21" style="width:100%;font-size:11px;resize:vertical;box-sizing:border-box" data-mi="'+i+'" data-f="remarks" onchange="D.monthly['+i+'].remarks=this.value;saveD();">'+esc(m.remarks||'')+'</textarea></div>'+'</div></td></tr>';
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0;grid-column:1/-1"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Remarks</div><textarea class="inp" rows="2" placeholder="Extra notes" style="width:100%;font-size:11px;resize:vertical;box-sizing:border-box" data-mi="'+i+'" data-f="remarks" onchange="D.monthly['+i+'].remarks=this.value;saveD();">'+esc(m.remarks||'')+'</textarea></div>'+'</div></td></tr>';
 return mainRow+detail}).join('');_recFitDet();_recRO('monthly');}
 
 /* Add Monthly / Add Yearly open a popup form (same pattern as To-Do / Planned): the item is added
@@ -579,7 +579,7 @@ var payModeHtml='<select class="sel" data-yi="'+i+'" data-f="pay_mode" onchange=
 var mainRow='<tr class="y-main" data-yrow="'+i+'" style="'+(y.direction==='income'?'background:rgba(16,185,129,0.05)':'')+yRowOpac+'"><td><input type="checkbox" class="y-chk" data-idx="'+i+'" onchange="updateYearlyBulk()"></td>'+
 '<td><span style="display:inline-block;cursor:pointer;user-select:none;font-size:10px;color:var(--text3);transition:transform .15s;transform:rotate('+(open?'90':'0')+'deg)" onclick="yToggle('+i+')" title="Show details">\u25b6</span></td>'+
 // Nov 20 2026: pay-mode flag beside the name
-'<td><div style="display:flex;align-items:center;gap:5px"><input class="inp-inline" value="'+esc(y.name)+'" data-yi="'+i+'" data-f="name" style="flex:1;min-width:0">'+(y.pay_mode==='installment'?'<span title="จ่ายแบบผ่อน" style="white-space:nowrap;font-size:9px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--primary);color:var(--primary)">ผ่อน '+(y.inst_periods||1)+' งวด</span>':'<span title="จ่ายเต็มจำนวน" style="white-space:nowrap;font-size:9px;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--text3)">Full</span>')+'</div></td>'+
+'<td><div style="display:flex;align-items:center;gap:5px"><input class="inp-inline" value="'+esc(y.name)+'" data-yi="'+i+'" data-f="name" style="flex:1;min-width:0">'+(y.pay_mode==='installment'?'<span title="Paid in installments" style="white-space:nowrap;font-size:9px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid var(--primary);color:var(--primary)">Inst '+(y.inst_periods||1)+' periods</span>':'<span title="Paid in full" style="white-space:nowrap;font-size:9px;padding:1px 7px;border-radius:999px;border:1px solid var(--border);color:var(--text3)">Full</span>')+'</div></td>'+
 '<td><select class="sel" style="'+yDirCls+'" data-yi="'+i+'" data-f="direction">'+dirOpts(y.direction)+'</select></td>'+
 '<td><span style="display:inline-flex;align-items:center;gap:4px">'+typeIcon(y.type)+'<select class="sel" data-yi="'+i+'" data-f="type">'+tOpts(y.type)+'</select></span></td>'+
 '<td class="r"><input class="inp inp-num" type="text" value="'+fmt(y.amount)+'" style="width:90px;padding:2px 4px;font-size:11px" data-yi="'+i+'" data-f="amount" onfocus="var v=parseFloat(this.value.replace(/,/g,\'\'));this.value=v||\'\';" onblur="this.value=(parseFloat(this.value.replace(/,/g,\'\'))||0).toLocaleString(\'en-US\',{minimumFractionDigits:2,maximumFractionDigits:2})"></td>'+
@@ -596,10 +596,10 @@ var detail='<tr class="y-detail" data-yrow="'+i+'" style="'+(open?'':'display:no
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Periods</div>'+periodsHtml+'</div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Deadline</div><div style="display:flex;align-items:center">'+dlHtml+'</div></div>'+
 '<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Starts</div><div style="display:flex;align-items:center">'+startHtml+'</div></div>'+
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="\u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49 (arrears) \u00b7 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49 (advance)">Billing</div>'+'<select class="sel" style="font-size:9px;width:118px" data-yi="'+i+'" data-f="billing_mode" onchange="readAll();D.yearly['+i+'].billing_mode=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="advance"'+((y.billing_mode==='advance')?' selected':'')+'>\u2192 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49</option><option value="arrears"'+((y.billing_mode==='advance')?'':' selected')+'>\u2190 \u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49</option></select></div>'+
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Period</div>'+'<select class="sel" style="font-size:9px;width:118px" data-yi="'+i+'" data-f="period_rule" onchange="readAll();D.yearly['+i+'].period_rule=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="prev"'+((y.period_rule==='prev')?' selected':'')+'>\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e01\u0e48\u0e2d\u0e19 statement (prev)</option><option value="same"'+((y.period_rule==='prev')?'':' selected')+'>\u0e40\u0e14\u0e37\u0e2d\u0e19\u0e40\u0e14\u0e35\u0e22\u0e27\u0e01\u0e31\u0e1a statement (same)</option></select></div>'+
-'<div style="align-self:center"><button class="btn btn-primary" style="font-size:10px;padding:4px 10px" onclick="yMaterialize('+i+')" title="สร้างรายการจริงจากรายการนี้ (installment ถ้าตั้งผ่อน / planned ถ้าจ่ายทีเดียว) — แก้/ลบได้">\u2795 สร้างรายการจริง</button></div>'+
-'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0;grid-column:1/-1"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Remarks</div><textarea class="inp" rows="2" placeholder="\u0e42\u0e19\u0e49\u0e15\u0e40\u0e1e\u0e34\u0e48\u0e21\u0e40\u0e15\u0e34\u0e21" style="width:100%;font-size:11px;resize:vertical;box-sizing:border-box" data-yi="'+i+'" data-f="remarks" onchange="D.yearly['+i+'].remarks=this.value;saveD();">'+esc(y.remarks||'')+'</textarea></div>'+'</div></td></tr>';
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px" title="\u0e08\u0e48\u0e32\u0e22\u0e2b\u0e25\u0e31\u0e07\u0e43\u0e0a\u0e49 (arrears) \u00b7 \u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19\u0e43\u0e0a\u0e49 (advance)">Billing</div>'+'<select class="sel" style="font-size:9px;width:118px" data-yi="'+i+'" data-f="billing_mode" onchange="readAll();D.yearly['+i+'].billing_mode=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="advance"'+((y.billing_mode==='advance')?' selected':'')+'>\u2192 pay in advance</option><option value="arrears"'+((y.billing_mode==='advance')?'':' selected')+'>\u2190 pay after use</option></select></div>'+
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Period</div>'+'<select class="sel" style="font-size:9px;width:118px" data-yi="'+i+'" data-f="period_rule" onchange="readAll();D.yearly['+i+'].period_rule=this.value;saveD();if(typeof renderBillReminder===\'function\')try{renderBillReminder()}catch(e){}if(typeof simulate===\'function\')try{simulate()}catch(e){}"><option value="prev"'+((y.period_rule==='prev')?' selected':'')+'>month before statement (prev)</option><option value="same"'+((y.period_rule==='prev')?'':' selected')+'>same month as statement (same)</option></select></div>'+
+'<div style="align-self:center"><button class="btn btn-primary" style="font-size:10px;padding:4px 10px" onclick="yMaterialize('+i+')" title="Create a real item from this (installment if paid in installments / planned if paid at once) — editable">\u2795 Create real item</button></div>'+
+'<div style="background:var(--bg2,#fff);border:1px solid var(--border);border-radius:8px;padding:6px 8px;min-width:0;grid-column:1/-1"><div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px">Remarks</div><textarea class="inp" rows="2" placeholder="Extra notes" style="width:100%;font-size:11px;resize:vertical;box-sizing:border-box" data-yi="'+i+'" data-f="remarks" onchange="D.yearly['+i+'].remarks=this.value;saveD();">'+esc(y.remarks||'')+'</textarea></div>'+'</div></td></tr>';
 return mainRow+detail}).join('');_recFitDet();_recRO('yearly');}
 
 function addYearly(){_recNewDraft('yearly');}
@@ -622,7 +622,7 @@ var co=(D.cards||[]).find(function(x){return x.id===c||x.name===c;})||{};
 var nm=co.name||c;var sh=nm.length>6?nm.slice(0,6)+'..':nm;
 var rule=co.period_rule||((co.statement_day||15)<=15?'prev':'same');
 var py=y,pm=m0+(rule==='prev'?0:1);if(pm<1){pm=12;py--;}
-return '<div style="font-size:7.5px;line-height:1.1;color:var(--text3);opacity:.85;text-decoration:none;font-family:var(--font,inherit);font-weight:400" title="'+esc(nm)+' \u00b7 \u0e07\u0e27\u0e14 '+py+'-'+(pm<10?'0':'')+pm+'">'+esc(sh)+' \u00b7 '+String(py).slice(2)+'-'+(pm<10?'0':'')+pm+'</div>';}
+return '<div style="font-size:7.5px;line-height:1.1;color:var(--text3);opacity:.85;text-decoration:none;font-family:var(--font,inherit);font-weight:400" title="'+esc(nm)+' \u00b7 period '+py+'-'+(pm<10?'0':'')+pm+'">'+esc(sh)+' \u00b7 '+String(py).slice(2)+'-'+(pm<10?'0':'')+pm+'</div>';}
 function _instCellPaid(inst,y,m0){
 try{
 var per=y+'-'+(m0+1<10?'0':'')+(m0+1);
@@ -775,7 +775,7 @@ rows+='<tr data-idx="'+inst._oi+'" style="'+opac+'"><td style="width:24px"><inpu
 '<td style="font-size:10px">'+((inst.start_day||1)<10?'0':'')+(inst.start_day||1)+'/'+(inst.start_month<10?'0':'')+inst.start_month+'/'+inst.start_year+'</td>'+
 '<td><input type="date" class="inp" value="'+(inst.hide_before||'')+'" title="Hide periods before this date (Timeline & Bills Reminder). Saved on the source Yearly item." style="width:115px;padding:2px 4px;font-size:10px" onchange="setAutoInstHideBefore('+ai+',this.value)"></td>'+
 '<td>'+stTag+'</td><td>'+srcTag+'</td>'+
-'<td><button class="del-btn" title="Convert to editable" onclick="cmConfirm(\'แปลง &quot;'+esc(inst.name).replace(/\'/g,'')+'&quot; เป็นรายการผ่อนที่แก้ไขได้?\\nรายการ Auto จาก Yearly จะถูกแทนด้วยรายการ Manual\',function(){convertAutoInst('+ai+')},{title:\'Convert to editable\',danger:false})" style="font-size:9px;padding:2px 5px">\u270f\ufe0f</button></td></tr>'}
+'<td><button class="del-btn" title="Convert to editable" onclick="cmConfirm(\'Convert &quot;'+esc(inst.name).replace(/\'/g,'')+'&quot; into an editable installment?\\nThe Auto item from Yearly will be replaced by a Manual item\',function(){convertAutoInst('+ai+')},{title:\'Convert to editable\',danger:false})" style="font-size:9px;padding:2px 5px">\u270f\ufe0f</button></td></tr>'}
 else{
 rows+='<tr data-idx="'+inst._oi+'" style="'+opac+'"><td style="width:24px"><input type="checkbox" class="inst-chk" value="'+inst._oi+'" onchange="updateInstBulkActions()"></td><td><input class="inp-inline" value="'+esc(inst.name)+'" data-ii="'+inst._oi+'" data-f="name"></td>'+
 '<td><span style="display:inline-flex;align-items:center;gap:4px">'+typeIcon(inst.type)+'<select class="sel" data-ii="'+inst._oi+'" data-f="type">'+tOpts(inst.type)+'</select></span></td>'+
@@ -1003,7 +1003,7 @@ var _ip=v>0&&_instCellPaid(all[idx],mo.y,mo.m);
 var cellStyle='font-family:var(--mono);color:'+(v>0?'var(--text)':'var(--border)');
 if(isNow&&v>0)cellStyle+=';font-weight:600;color:var(--primary)';
 if(_ip)cellStyle+=';color:var(--text3);opacity:.55;text-decoration:line-through;font-weight:400';
-h+='<td class="r" style="'+cellStyle+'"'+(_ip?' title="\u0e08\u0e48\u0e32\u0e22\u0e41\u0e25\u0e49\u0e27"':'')+'>'+
+h+='<td class="r" style="'+cellStyle+'"'+(_ip?' title="Paid"':'')+'>'+
 (v>0?(_ip?'<span style="color:var(--success);text-decoration:none;display:inline-block;margin-right:3px">\u2713</span>':'')+'\u0e3f'+fmt(v)+_instCellSub(all[idx],mo.y,mo.m):'\u2014')+'</td>'});
 h+='<td class="r" style="font-family:var(--mono);font-weight:700;color:'+(overThreshold?'#fff':'var(--error)')+';background:'+(overThreshold?'var(--error)':'var(--error-bg)')+';border-radius:'+(overThreshold?'4px':'0')+'">\u0e3f'+fmt(rowTotal)+(overThreshold?' \u26a0\ufe0f':'')+'</td></tr>'});
 
@@ -1289,7 +1289,7 @@ items.forEach(function(it){
 var pp=it.periods>0?Math.round(it.amount/it.periods*100)/100:it.amount;
 if(it.type!==lastType){if(lastType)h+='</optgroup>';h+='<optgroup label="'+esc(typeName(it.type))+'">';lastType=it.type}
 // Nov 23 2026: show day + mark items that already have a manual installment (disabled)
-h+='<option value="'+it.idx+'"'+(it.done?' disabled':'')+'>'+(it.done?'\u2713 ':'')+esc(it.name)+' ('+it.day+' '+MO[it.month-1]+', '+it.periods+'x \u0e3f'+fmt(pp)+'/mo, total \u0e3f'+fmt(it.amount)+')'+(it.done?' \u2014 \u0e40\u0e1e\u0e34\u0e48\u0e21\u0e41\u0e25\u0e49\u0e27':'')+'</option>'});
+h+='<option value="'+it.idx+'"'+(it.done?' disabled':'')+'>'+(it.done?'\u2713 ':'')+esc(it.name)+' ('+it.day+' '+MO[it.month-1]+', '+it.periods+'x \u0e3f'+fmt(pp)+'/mo, total \u0e3f'+fmt(it.amount)+')'+(it.done?' \u2014 added':'')+'</option>'});
 if(lastType)h+='</optgroup>';
 sel.innerHTML=h}
 
@@ -1329,7 +1329,7 @@ function yMaterialize(i){
   var yr=(y.start_from&&/^\d{4}/.test(y.start_from))?parseInt(y.start_from.slice(0,4)):(parseInt(y.year,10)|| (new Date()).getFullYear());
   var mo=parseInt(y.month,10)||1;
   if(y.pay_mode==='installment'){
-    if((D.installments||[]).some(function(it){return String(it.name||'').trim().toLowerCase()===nm.toLowerCase();})){ toast('\u26a0\ufe0f มี installment ชื่อนี้แล้ว'); return; }
+    if((D.installments||[]).some(function(it){return String(it.name||'').trim().toLowerCase()===nm.toLowerCase();})){ toast('\u26a0\ufe0f An installment with this name already exists'); return; }
     var pn=parseInt(y.inst_periods,10)||1;
     if(!D.installments)D.installments=[];
     D.installments.push({ name:nm, type:y.type||'', card:y.card||'', own_by:y.own_by||'me',
@@ -1338,17 +1338,17 @@ function yMaterialize(i){
       billing_day:parseInt(y.billing_day,10)||1, start_year:yr, start_month:mo,
       status:'Active', _fromYearly:nm });
     saveAll(); if(typeof renderInstallments==='function')try{renderInstallments()}catch(e){}
-    toast('\u2705 สร้าง installment จาก '+nm+' (แก้/ลบได้)');
+    toast('\u2705 Installment created from '+nm+' (editable)');
   } else {
     // pay once -> planned
     if(!D.planned)D.planned=[];
     var day=parseInt(y.billing_day,10)||1;
     var iso=yr+'-'+(mo<10?'0':'')+mo+'-'+(day<10?'0':'')+day;
-    if((D.planned||[]).some(function(p){return String(p.name||'').trim().toLowerCase()===nm.toLowerCase() && (p.date||'').slice(0,7)===iso.slice(0,7);})){ toast('\u26a0\ufe0f มี planned ชื่อนี้ในเดือนนั้นแล้ว'); return; }
+    if((D.planned||[]).some(function(p){return String(p.name||'').trim().toLowerCase()===nm.toLowerCase() && (p.date||'').slice(0,7)===iso.slice(0,7);})){ toast('\u26a0\ufe0f A planned item with this name already exists that month'); return; }
     D.planned.push({ name:nm, type:y.type||'', card:y.card||'', amount:parseFloat(y.amount)||0,
       date:iso, direction:y.direction||'expense', _fromYearly:nm });
     saveAll(); if(typeof renderPlanned==='function')try{renderPlanned()}catch(e){}
-    toast('\u2705 สร้าง planned จาก '+nm+' (แก้/ลบได้)');
+    toast('\u2705 Planned item created from '+nm+' (editable)');
   }
   renderYearly();
 }
@@ -1512,11 +1512,11 @@ var cats={};ALL.forEach(function(it){if(_okF(it.freq))cats[it.type||'']=1;});
 if(_cat&&!cats[_cat]){_cat='';window._rsCat='';}
 var catKeys=Object.keys(cats).sort(function(a,b){return (typeName(a)||'').localeCompare(typeName(b)||'');});
 var mh='<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:4px 0 10px;display:flex;flex-direction:column;gap:6px">'+
- '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">ความถี่</span>'+
- [['both','ทั้งสอง'],['monthly','Monthly'],['yearly','Yearly']].map(function(x){return _pill(_fq===x[0],x[1],"window._rsFreq='"+x[0]+"';renderRecurringSummary()");}).join('')+'</div>'+
- '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">หมวด</span>'+
- _pill(!_cat,'ทั้งหมด',"window._rsCat='';renderRecurringSummary()")+
- catKeys.map(function(k){return _pill(_cat===k,(typeof typeIcon==='function'?typeIcon(k)+' ':'')+esc(typeName(k)||'(ไม่มีหมวด)'),"window._rsCat='"+String(k).replace(/'/g,"\\'")+"';renderRecurringSummary()");}).join('')+'</div></div>';
+ '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">Frequency</span>'+
+ [['both','Both'],['monthly','Monthly'],['yearly','Yearly']].map(function(x){return _pill(_fq===x[0],x[1],"window._rsFreq='"+x[0]+"';renderRecurringSummary()");}).join('')+'</div>'+
+ '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:10px;color:var(--text3);min-width:46px">Category</span>'+
+ _pill(!_cat,'All',"window._rsCat='';renderRecurringSummary()")+
+ catKeys.map(function(k){return _pill(_cat===k,(typeof typeIcon==='function'?typeIcon(k)+' ':'')+esc(typeName(k)||'(no category)'),"window._rsCat='"+String(k).replace(/'/g,"\\'")+"';renderRecurringSummary()");}).join('')+'</div></div>';
 var ok=function(it){return _okF(it.freq)&&(!_cat||(it.type||'')===_cat);};
 var _months=[],_sumExp=0,_sumInc=0;
 for(var _mo=0;_mo<12;_mo++){var its=ALL.filter(function(it){return ok(it)&&(it.freq==='Monthly'||(it.month-1)===_mo);});
@@ -1527,18 +1527,18 @@ var _lbl=(_fq==='both'?'Monthly + Yearly':_fq==='monthly'?'Monthly':'Yearly')+(_
 // Nov 28 2026: separate cards for income / expense / net (only the ones that have data)
 var _k=function(l,v,cls,note){return '<div class="kpi" style="min-width:170px"><div class="kpi-label">'+l+'</div><div class="kpi-val '+cls+'">'+v+'</div>'+(note?'<div class="kpi-note">'+note+'</div>':'')+'</div>';};
 mh+='<div style="font-size:10px;color:var(--text3);margin-bottom:4px">'+_lbl+'</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+
- (_sumInc>0?_k('รายรับเฉลี่ย/เดือน','+฿'+fmt(_sumInc/12),'text-success','รวมทั้งปี ฿'+fmt(_sumInc)):'')+
- (_sumExp>0||!_sumInc?_k('รายจ่ายเฉลี่ย/เดือน','฿'+fmt(_sumExp/12),'text-error','รวมทั้งปี ฿'+fmt(_sumExp)):'')+
- (_sumInc>0&&_sumExp>0?_k('สุทธิ/เดือน','฿'+fmt((_sumExp-_sumInc)/12),'text-primary','จ่าย − รับ'):'')+
- (_mx>_mn?'<div class="kpi" style="min-width:160px"><div class="kpi-label">เดือนสูงสุด</div><div class="kpi-val text-error">฿'+fmt(_mx)+'</div><div class="kpi-note">'+_months.filter(function(m){return m.exp===_mx}).map(function(m){return MO[m.mo]}).join(', ')+'</div></div>':'')+'</div>';
+ (_sumInc>0?_k('Avg income/month','+฿'+fmt(_sumInc/12),'text-success','Year total ฿'+fmt(_sumInc)):'')+
+ (_sumExp>0||!_sumInc?_k('Avg expense/month','฿'+fmt(_sumExp/12),'text-error','Year total ฿'+fmt(_sumExp)):'')+
+ (_sumInc>0&&_sumExp>0?_k('Net/month','฿'+fmt((_sumExp-_sumInc)/12),'text-primary','pay − receive'):'')+
+ (_mx>_mn?'<div class="kpi" style="min-width:160px"><div class="kpi-label">Highest month</div><div class="kpi-val text-error">฿'+fmt(_mx)+'</div><div class="kpi-note">'+_months.filter(function(m){return m.exp===_mx}).map(function(m){return MO[m.mo]}).join(', ')+'</div></div>':'')+'</div>';
 var BAR=function(v,max,col){var w=max>0?Math.round(v/max*100):0;return '<div style="height:6px;border-radius:3px;background:var(--bg3);overflow:hidden;min-width:80px"><div style="width:'+w+'%;height:100%;background:'+col+'"></div></div>';};
 var TD='padding:6px 10px;border-bottom:1px solid var(--border);font-size:11px';
 mh+='<table style="width:100%;border-collapse:collapse"><thead><tr style="font-size:10px;color:var(--text3);text-align:left">'+
- '<th style="'+TD+'">เดือน</th><th style="'+TD+';text-align:right">รายการ</th><th style="'+TD+';text-align:right">รับ</th><th style="'+TD+';text-align:right">จ่าย</th><th style="'+TD+';width:28%"></th></tr></thead><tbody>';
+ '<th style="'+TD+'">Month</th><th style="'+TD+';text-align:right">Items</th><th style="'+TD+';text-align:right">In</th><th style="'+TD+';text-align:right">Out</th><th style="'+TD+';width:28%"></th></tr></thead><tbody>';
 var nowM=new Date().getMonth();
 _months.forEach(function(M){var k='m'+M.mo,open=OP[k]!==undefined?OP[k]:(M.mo===nowM),hi=_mx>_mn&&M.exp===_mx;
  mh+='<tr style="cursor:pointer;'+(M.mo===nowM?'background:color-mix(in srgb,var(--primary) 6%,transparent);':'')+'" onclick="window._rsOpen[\''+k+'\']='+(!open)+';renderRecurringSummary()">'+
-  '<td style="'+TD+';font-weight:600"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(open?'▼':'▶')+'</span>'+MO[M.mo]+(M.mo===nowM?' <span style="font-size:8px;padding:1px 6px;border-radius:999px;background:var(--primary);color:#fff">เดือนนี้</span>':'')+'</td>'+
+  '<td style="'+TD+';font-weight:600"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(open?'▼':'▶')+'</span>'+MO[M.mo]+(M.mo===nowM?' <span style="font-size:8px;padding:1px 6px;border-radius:999px;background:var(--primary);color:#fff">This month</span>':'')+'</td>'+
   '<td style="'+TD+';text-align:right;color:var(--text3)">'+M.items.length+'</td>'+
   '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(M.inc?'+฿'+fmt(M.inc):'–')+'</td>'+
   '<td style="'+TD+';text-align:right;font-family:var(--mono);font-weight:700;color:'+(hi?'var(--error)':'inherit')+'">฿'+fmt(M.exp)+'</td>'+
@@ -1548,7 +1548,7 @@ _months.forEach(function(M){var k='m'+M.mo,open=OP[k]!==undefined?OP[k]:(M.mo===
  var cmax=Math.max.apply(null,Object.keys(cg).map(function(t){return cg[t].exp;}).concat([0]));
  Object.keys(cg).sort(function(a,b){return cg[b].exp-cg[a].exp||cg[b].inc-cg[a].inc;}).forEach(function(t){var g=cg[t],ck=k+'|'+t,co=!!OP[ck];
   mh+='<tr style="cursor:pointer;background:var(--bg3,rgba(0,0,0,.02))" onclick="window._rsOpen[\''+ck.replace(/'/g,"\\'")+'\']='+(!co)+';renderRecurringSummary()">'+
-   '<td style="'+TD+';padding-left:28px"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(co?'▼':'▶')+'</span>'+(typeof typeIcon==='function'?typeIcon(t)+' ':'')+esc(typeName(t)||'(ไม่มีหมวด)')+'</td>'+
+   '<td style="'+TD+';padding-left:28px"><span style="display:inline-block;width:12px;color:var(--text3);font-size:9px">'+(co?'▼':'▶')+'</span>'+(typeof typeIcon==='function'?typeIcon(t)+' ':'')+esc(typeName(t)||'(no category)')+'</td>'+
    '<td style="'+TD+';text-align:right;color:var(--text3)">'+g.items.length+'</td>'+
    '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(g.inc?'+฿'+fmt(g.inc):'–')+'</td>'+
    '<td style="'+TD+';text-align:right;font-family:var(--mono)">'+(g.exp?'฿'+fmt(g.exp):'–')+'</td>'+
@@ -1559,7 +1559,7 @@ _months.forEach(function(M){var k='m'+M.mo,open=OP[k]!==undefined?OP[k]:(M.mo===
     '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--success)">'+(inc?'+฿'+fmt(it.amount):'')+'</td>'+
     '<td style="'+TD+';text-align:right;font-family:var(--mono);color:var(--text2)">'+(inc?'':'฿'+fmt(it.amount))+'</td><td style="'+TD+'"></td></tr>';});
  });
- if(!M.items.length)mh+='<tr><td colspan="5" style="'+TD+';padding-left:28px;color:var(--text3)">ไม่มีรายการ</td></tr>';
+ if(!M.items.length)mh+='<tr><td colspan="5" style="'+TD+';padding-left:28px;color:var(--text3)">No items</td></tr>';
 });
 // Nov 28 2026: TOTAL row (whole year) at the bottom of the month table
 mh+='<tr style="font-weight:700;background:var(--bg3)"><td style="'+TD+'">TOTAL</td>'+

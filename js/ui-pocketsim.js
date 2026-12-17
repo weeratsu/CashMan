@@ -46,16 +46,16 @@
     var body = rows.length ? rows.map(function (r) {
       return '<tr><td style="font-size:11px">' + X(r.g) + '</td><td style="font-size:11px">' + X(r.n) + '</td><td style="' + M + '">' + (r.cur !== 'THB' ? X(r.cur) + ' ' + F2(r.bal) + '<div style="font-size:9px;color:var(--text3)">≈ ฿' + F2(r.v) + '</div>' : '฿' + F2(r.v)) + '</td>' +
         '<td style="font-size:10px;color:var(--text3);white-space:nowrap">' + (r.d ? (typeof fmtDate === 'function' ? fmtDate(r.d) : r.d) : '—') + '</td></tr>'; }).join('')
-      : '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px">ไม่มีบัญชีที่ติ๊ก Sim — ใช้ Starting cash จาก Profile ฿' + F2((D.profile && D.profile.starting_cash) || 0) + '</td></tr>';
+      : '<tr><td colspan="4" style="text-align:center;color:var(--text3);padding:12px">No account ticked for Sim — using Starting cash from Profile ฿' + F2((D.profile && D.profile.starting_cash) || 0) + '</td></tr>';
     var o = document.getElementById('cm-start-ov'); if (o) o.remove();
     o = document.createElement('div'); o.id = 'cm-start-ov';
     o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px';
     var dn = null; o.addEventListener('mousedown', function (e) { dn = e.target; }); o.addEventListener('mouseup', function (e) { if (dn === o && e.target === o) o.remove(); dn = null; });
     o.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(560px,96vw);max-height:85vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
       '<h3 style="margin:0 0 4px;font-size:14px"><i class="fa-solid fa-coins"></i> Starting balance</h3>' +
-      '<div style="font-size:10px;color:var(--text3);margin-bottom:10px">รวมจากบัญชี/pocket ที่ติ๊ก Sim (ไม่รวมบัญชีเงินกู้) · ตั้งได้ที่ Accounts & Wealth › Accounts</div>' +
-      '<table class="tbl" style="width:100%"><thead><tr><th>ธนาคาร / บัญชี</th><th>บัญชี / Pocket</th><th class="r">ยอด</th><th>As of</th></tr></thead><tbody>' + body + '</tbody>' +
-      (rows.length ? '<tfoot><tr style="font-weight:700;border-top:2px solid var(--border)"><td colspan="2">รวม (' + rows.length + ')</td><td style="' + M + '">฿' + F2(tot) + '</td><td></td></tr></tfoot>' : '') + '</table>' +
+      '<div style="font-size:10px;color:var(--text3);margin-bottom:10px">Sum of accounts/pockets ticked for Sim (loan accounts excluded) · set in Accounts & Wealth › Accounts</div>' +
+      '<table class="tbl" style="width:100%"><thead><tr><th>Bank / Account</th><th>Account / Pocket</th><th class="r">Amount</th><th>As of</th></tr></thead><tbody>' + body + '</tbody>' +
+      (rows.length ? '<tfoot><tr style="font-weight:700;border-top:2px solid var(--border)"><td colspan="2">Total (' + rows.length + ')</td><td style="' + M + '">฿' + F2(tot) + '</td><td></td></tr></tfoot>' : '') + '</table>' +
       '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-ghost" id="cm-start-x">Close</button></div>' +
       '<div style="font-size:9px;color:var(--text3);margin-top:6px;text-align:right">Esc = Close</div></div>';
     document.body.appendChild(o);
@@ -70,7 +70,7 @@
       var i = n.nodeValue.indexOf('Starting: ');
       if (i < 0 || !/Starting: \u0e3f/.test(n.nodeValue)) continue;
       var rest = n.nodeValue.slice(i), a = document.createElement('a');
-      a.href = '#'; a.className = 'cm-start-a'; a.title = 'ดูว่ารวมจากบัญชีไหนบ้าง'; a.style.cssText = 'color:var(--primary);text-decoration:underline;cursor:pointer';
+      a.href = '#'; a.className = 'cm-start-a'; a.title = 'See which accounts are included'; a.style.cssText = 'color:var(--primary);text-decoration:underline;cursor:pointer';
       a.textContent = rest; a.onclick = function (e) { e.preventDefault(); cmStartPop(); };
       n.nodeValue = n.nodeValue.slice(0, i); n.parentNode.insertBefore(a, n.nextSibling);
       break;
@@ -80,7 +80,7 @@
   window.pkSim = function (pid, on) {
     (D.accounts || []).forEach(function (a) { (a.pockets || []).forEach(function (p) { if (p.id === pid) p.in_sim = !!on; }); });
     try { saveD(); } catch (e) { } try { if (typeof simulate === 'function') simulate(); } catch (e) { }
-    if (typeof toast === 'function') toast(on ? '✓ ใช้ใน Timeline' : 'ไม่ใช้ใน Timeline');
+    if (typeof toast === 'function') toast(on ? '✓ Used in Timeline' : 'Not used in Timeline');
     paint(true);
   };
   // account tick (acctToggleSim) on an account with pockets → set ALL its pockets to the new state
@@ -97,7 +97,7 @@
     var pk = [].slice.call(document.querySelectorAll('tr[data-pid]'));
     if (pk.length) {
       var tb = pk[0].closest('table'), hr = tb && tb.tHead && tb.tHead.rows[0];
-      if (hr && !hr.querySelector('.pks-h')) { var th = document.createElement('th'); th.className = 'pks-h'; th.textContent = 'Sim'; th.title = 'ใช้ยอด pocket นี้ใน Timeline'; th.style.width = '36px'; hr.insertBefore(th, hr.firstChild); }
+      if (hr && !hr.querySelector('.pks-h')) { var th = document.createElement('th'); th.className = 'pks-h'; th.textContent = 'Sim'; th.title = 'Use this pocket balance in Timeline'; th.style.width = '36px'; hr.insertBefore(th, hr.firstChild); }
       pk.forEach(function (tr) {
         var pid = tr.getAttribute('data-pid'), a = null, p = null;
         (D.accounts || []).forEach(function (x) { (x.pockets || []).forEach(function (y) { if (y.id === pid) { a = x; p = y; } }); });
@@ -113,7 +113,7 @@
     (D.accounts || []).forEach(function (a) {
       if (!hasPk(a)) return;
       var on = a.pockets.filter(function (p) { return pkOn(a, p); }).length;
-      [].slice.call(document.querySelectorAll('input[type=checkbox][onclick="acctToggleSim(\'' + a.id + '\')"]')).forEach(function (cb) { cb.indeterminate = on > 0 && on < a.pockets.length; cb.checked = on > 0; cb.title = on + '/' + a.pockets.length + ' pockets ใช้ใน Timeline'; });
+      [].slice.call(document.querySelectorAll('input[type=checkbox][onclick="acctToggleSim(\'' + a.id + '\')"]')).forEach(function (cb) { cb.indeterminate = on > 0 && on < a.pockets.length; cb.checked = on > 0; cb.title = on + '/' + a.pockets.length + ' pockets used in Timeline'; });
     });
   }
   setInterval(function () { try { hookAcct(); paint(); linkStart(); } catch (e) { console.warn('pocketsim', e); } }, 600);

@@ -2,7 +2,7 @@
 // Installments not started yet (must be paid by card first, then converted to installments):
 //   A) Yearly item in installment mode with NO manual installment of the same name (shows as "Auto" on Installments)
 //   B) Manual installment with Status "Planned"
-// Bills Reminder: one action row each at the top (full amount, due date), button "✓ จ่ายแล้ว → เริ่มผ่อน":
+// Bills Reminder: one action row each at the top (full amount, due date), button "✓ Paid → start installments":
 //   A → creates the real installment (Active) from the yearly item · B → Status = Active
 // While not started, its ↳ row inside the card statement is hidden (display only — statement amount unchanged).
 (function () {
@@ -35,7 +35,7 @@
   }
   window.instStart = function (src, i) {
     var o = list().find(function (x) { return x.src === src && x.idx === i; }); if (!o) return;
-    cmConfirm('จ่าย "' + o.name + '" ด้วยบัตร ' + cn(o.card) + ' แล้ว และแปลงเป็นผ่อน?\n' + o.periods + ' งวด · ฿' + F(o.per) + '/งวด (รวม ฿' + F(o.total) + ')\n\nงวด 1/' + o.periods + ' จะเข้า statement บัตรตามปกติ',
+    cmConfirm('Paid "' + o.name + '" by card ' + cn(o.card) + '  and converted to installments?\n' + o.periods + '  periods · ฿' + F(o.per) + '/period (total ฿' + F(o.total) + ')\n\nPeriod 1/' + o.periods + ' will go on the card statement as usual',
       function () {
         if (src === 'I') { D.installments[i].status = 'Active'; }
         else { var y = D.yearly[i]; if (!D.installments) D.installments = [];
@@ -44,8 +44,8 @@
             start_day: o.due.getDate(), billing_day: o.due.getDate(), status: 'Active', _fromYearly: String(y.name || '').trim() }); }
         try { saveD(); } catch (e) { }
         ['simulate', 'renderBillReminder', 'renderInstallments', 'renderDashCalendar'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } });
-        if (typeof toast === 'function') toast('✅ เริ่มผ่อน ' + o.name + ' แล้ว');
-      }, { title: 'จ่ายแล้ว → เริ่มผ่อน', danger: false });
+        if (typeof toast === 'function') toast('✅ Installments started · ' + o.name);
+      }, { title: 'Paid → start installments', danger: false });
   };
   function paint() {
     var r = document.getElementById('tab-billreminder'); if (!r) return;
@@ -65,7 +65,7 @@
     function rowDue(tr) { var c = di >= 0 ? tr.cells[di] : null, m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(c ? c.textContent : tr.textContent);
       return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
     P.forEach(function (o) {
-      var dd = Math.round((o.due - t0) / 864e5), st = dd < 0 ? '<span style="color:var(--error);font-weight:700">⚠ Overdue ' + (-dd) + ' วัน</span>' : dd === 0 ? '<span style="color:var(--error);font-weight:700">📌 วันนี้</span>' : '<span style="color:#b45309">อีก ' + dd + ' วัน</span>';
+      var dd = Math.round((o.due - t0) / 864e5), st = dd < 0 ? '<span style="color:var(--error);font-weight:700">⚠ Overdue ' + (-dd) + '  days</span>' : dd === 0 ? '<span style="color:var(--error);font-weight:700">📌 Today</span>' : '<span style="color:#b45309">in ' + dd + '  days</span>';
       var tr = document.createElement('tr'); tr.className = 'ip-row';
       tr.style.cssText = 'background:rgba(245,158,11,.10);box-shadow:inset 3px 0 0 #d97706';
       // Nov 28 2026 (user): real cells aligned to the table columns (incl. Category) so it lines up and the category filter works
@@ -75,13 +75,13 @@
       tr.innerHTML = H.map(function (h, k) {
         var S = 'padding:7px 8px;vertical-align:middle';
         if (k === 0 && !h) return '<td style="' + S + '"></td>';
-        if (/^bill/.test(h)) return '<td style="' + S + '"><span style="font-size:12px">⏳ <b>' + E(o.name) + '</b></span><div style="font-size:10px;color:#b45309">ยังไม่ได้จ่าย / เริ่มผ่อน · ผ่อน ' + o.periods + ' งวด × ฿' + F(o.per) + '</div></td>';
+        if (/^bill/.test(h)) return '<td style="' + S + '"><span style="font-size:12px">⏳ <b>' + E(o.name) + '</b></span><div style="font-size:10px;color:#b45309">Not paid / installments not started ·  ' + o.periods + '  periods × ฿' + F(o.per) + '</div></td>';
         if (/categ|type/.test(h)) return '<td style="' + S + '">' + E(cat) + '</td>';
         if (/pay/.test(h)) return '<td style="' + S + ';font-size:10px;color:var(--text3)">' + E(cn(o.card)) + '</td>';
         if (/amount/.test(h)) return '<td style="' + S + ';text-align:right;font-family:var(--mono);font-weight:700">฿' + F(o.total) + '</td>';
         if (/^due/.test(h)) return '<td style="' + S + ';font-size:11px">' + dmy(o.due) + '</td>';
         if (/deadline/.test(h)) return '<td style="' + S + '">—</td>';
-        if (/status/.test(h)) return '<td style="' + S + ';font-size:10px">' + st + '<div><button class="btn btn-primary" style="font-size:9px;padding:2px 8px;margin-top:3px" onclick="instStart(\'' + o.src + '\',' + o.idx + ')"><i class="fa-solid fa-check"></i> จ่ายแล้ว → เริ่มผ่อน</button></div></td>';
+        if (/status/.test(h)) return '<td style="' + S + ';font-size:10px">' + st + '<div><button class="btn btn-primary" style="font-size:9px;padding:2px 8px;margin-top:3px" onclick="instStart(\'' + o.src + '\',' + o.idx + ')"><i class="fa-solid fa-check"></i> Paid → start installments</button></div></td>';
         return '<td style="' + S + '"></td>';
       }).join('');
       if (!H.length) tr.innerHTML = '<td colspan="' + cols + '">⏳ ' + E(o.name) + ' ฿' + F(o.total) + ' ' + dmy(o.due) + '</td>';
@@ -112,7 +112,7 @@
   }
   setInterval(function () { try { hookOcc(); } catch (e) { console.warn('instplanned occ', e); } }, 400);
   // v4: calendar bill detail popup — installments shown as "auto-pay" (every installment is treated as auto).
-  // For one that hasn't started yet: relabel to "⏳ ยังไม่ได้จ่าย / เริ่มผ่อน" and swap the 🤖 Auto pill for the start button.
+  // For one that hasn't started yet: relabel to "⏳ Not paid / installments not started" and swap the 🤖 Auto pill for the start button.
   function popFix() {
     var pop = document.getElementById('dashcal-pop'); if (!pop || pop._ipf) return;
     var L = list(); if (!L.length) return;
@@ -121,13 +121,13 @@
     pop._ipf = 1;
     var w = document.createTreeWalker(pop, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) {
-      if (/auto-pay/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('auto-pay', 'ยังไม่ได้จ่าย / เริ่มผ่อน');
-      if (/^\s*Auto-charged\s*$/.test(n.nodeValue)) { n.nodeValue = 'จ่ายเองด้วยบัตร → แล้วแปลงเป็นผ่อน'; n.parentNode.style.color = '#b45309'; }
+      if (/auto-pay/.test(n.nodeValue)) n.nodeValue = n.nodeValue.replace('auto-pay', 'Not paid / installments not started');
+      if (/^\s*Auto-charged\s*$/.test(n.nodeValue)) { n.nodeValue = 'Pay by card yourself → then convert to installments'; n.parentNode.style.color = '#b45309'; }
     }
     [].slice.call(pop.querySelectorAll('span')).forEach(function (sp) {
       if (sp.children.length === 0 && /Auto\s*$/.test(sp.textContent) && /🤖|\ud83e\udd16/.test(sp.textContent)) {
         var b = document.createElement('button'); b.className = 'btn btn-primary'; b.style.cssText = 'font-size:11px';
-        b.innerHTML = '<i class="fa-solid fa-check"></i> จ่ายแล้ว → เริ่มผ่อน';
+        b.innerHTML = '<i class="fa-solid fa-check"></i> Paid → start installments';
         b.onclick = function (e) { e.stopPropagation(); try { dashCalClosePop(); } catch (er) { } instStart(o.src, o.idx); };
         sp.replaceWith(b);
       }

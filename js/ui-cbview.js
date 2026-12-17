@@ -80,11 +80,11 @@ function bankSum(){
       order.map(function(bk){var g=by[bk];g.full=g.due;g.due=Math.max(0,g.due-g.pk);var ok=g.due<=0.005;
         var R=function(l,v,c,b){return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:9px;'+(b?'border-top:1px solid var(--border);margin-top:2px;padding-top:2px;font-weight:700;':'')+'color:'+(c||'var(--text3)')+'"><span>'+l+'</span><span style="font-family:var(--mono)">'+v+'</span></div>';};
         var pk=g.pks; // Nov 19 2026: show every linked pocket, even ฿0
-        var _gl='<a href="#" style="color:var(--primary);text-decoration:underline" title="ไปที่ธนาคารนี้" onclick="return cbvGoBank(this.getAttribute(\'data-bk\'))" data-bk="'+String(bk).replace(/"/g,'&quot;')+'">บิล '+g.n+' ใบ</a>';var brk=R(_gl,'\u0e3f'+f(g.full))+(pk.length?pk.map(function(x){return R('<i class="fa-solid fa-wallet" style="color:var(--primary)"></i> '+String(x.n.split(' \u203a ').pop()).replace(/</g,'&lt;')+(x.paid?' <span style="font-size:8px">(บัตรจ่ายแล้ว)</span>':''),(x.paid?'':'\u2212')+'\u0e3f'+f(x.b),(!x.paid&&x.b>0.005)?'var(--success)':'');}).join(''):R('<i class="fa-solid fa-wallet"></i> ไม่ได้ผูก pocket','\u2212\u0e3f0.00'))+R('ต้องโอน','\u0e3f'+f(g.due),ok?'var(--success)':'var(--error)',1);
+        var _gl='<a href="#" style="color:var(--primary);text-decoration:underline" title="Go to this bank" onclick="return cbvGoBank(this.getAttribute(\'data-bk\'))" data-bk="'+String(bk).replace(/"/g,'&quot;')+'">Bills '+g.n+'</a>';var brk=R(_gl,'\u0e3f'+f(g.full))+(pk.length?pk.map(function(x){return R('<i class="fa-solid fa-wallet" style="color:var(--primary)"></i> '+String(x.n.split(' \u203a ').pop()).replace(/</g,'&lt;')+(x.paid?' <span style="font-size:8px">(card paid)</span>':''),(x.paid?'':'\u2212')+'\u0e3f'+f(x.b),(!x.paid&&x.b>0.005)?'var(--success)':'');}).join(''):R('<i class="fa-solid fa-wallet"></i> No pocket linked','\u2212\u0e3f0.00'))+R('To transfer','\u0e3f'+f(g.due),ok?'var(--success)':'var(--error)',1);
         return '<div style="flex:1;min-width:140px;padding:6px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg2)">'+
           '<div style="font-size:10px;font-weight:700">'+String(bk).replace(/</g,'&lt;')+'</div>'+
           '<div style="font-family:var(--mono);font-size:13px;font-weight:700;color:'+(ok?'var(--success)':'var(--error)')+'">\u0e3f'+f(g.due)+'</div>'+
-          '<div style="font-size:9px;color:var(--text3);margin-bottom:3px">'+(ok?(g.full>0.005?'\u2713 pocket พอจ่ายแล้ว':'\u2713 จ่ายครบแล้ว'):(pk.length?'ต้องโอนเพิ่ม':g.n+' ใบที่ต้องจ่าย'))+(g.paid>0.005?' \u00b7 จ่ายแล้ว \u0e3f'+f(g.paid):'')+'</div>'+
+          '<div style="font-size:9px;color:var(--text3);margin-bottom:3px">'+(ok?(g.full>0.005?'\u2713 pocket covers it':'\u2713 fully paid'):(pk.length?'Need to transfer more':g.n+'  to pay'))+(g.paid>0.005?' \u00b7 paid \u0e3f'+f(g.paid):'')+'</div>'+
           brk+
           '</div>';}).join('');
     nav.appendChild(d);
@@ -220,7 +220,7 @@ setInterval(function(){add();bankSum();group();pdfIcons();missAlert();paidWatch(
 // Nov 23 2026: click "บิล n ใบ" in TRANSFER BY BANK → scroll to that bank's frame (needs Group by bank)
 window.cbvGoBank=function(bk){try{
   var t=[].slice.call(document.querySelectorAll('[data-cbbank]')).filter(function(x){return x.getAttribute('data-cbbank')===bk;})[0];
-  if(!t){if(typeof toast==='function')toast('เปิด "Group by bank" ก่อน');return false;}
+  if(!t){if(typeof toast==='function')toast('Turn on "Group by bank" first');return false;}
   t.scrollIntoView({behavior:'smooth',block:'start'});
   t.style.transition='box-shadow .3s';t.style.boxShadow='0 0 0 3px var(--primary)';setTimeout(function(){t.style.boxShadow='';},1200);
 }catch(e){console.warn('cbvGoBank',e);}return false;};

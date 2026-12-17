@@ -18,13 +18,13 @@
   function cfg() { var c = window.LM_SOURCES && window.LM_SOURCES.loanman;
     if (c && c.endpoint) { try { D.ext_cfg = D.ext_cfg || {}; if (!D.ext_cfg.lm || D.ext_cfg.lm.endpoint !== c.endpoint) { D.ext_cfg.lm = { endpoint: c.endpoint, token: c.token }; saveD(); } } catch (e) { } return c; }
     return (window.D && D.ext_cfg && D.ext_cfg.lm && D.ext_cfg.lm.endpoint) ? D.ext_cfg.lm : null; }
-  async function load(force) { var c = cfg(); if (!c) { L.err = 'ยังไม่ได้ตั้งค่า LoanMan (LegacyMan/js/config-sources.js)'; return null; }
+  async function load(force) { var c = cfg(); if (!c) { L.err = 'LoanMan not set up (LegacyMan/js/config-sources.js)'; return null; }
     if (L.data && !force && Date.now() - L.at < 5 * 60e3) return L.data; if (L.busy) return L.data; L.busy = 1;
     try { var r = await fetch(c.endpoint + '?token=' + encodeURIComponent(c.token) + '&t=' + Date.now()), j = await r.json(); if (!j || !j.ok) throw new Error(j && j.error || 'read failed'); L.data = j.data || {}; L.at = Date.now(); L.err = '';
       try { localStorage.setItem('cm_lm_cache', JSON.stringify({ d: L.data, at: L.at })); } catch (e) { } }
     catch (e) { L.err = String(e.message || e); if (!L.data) try { var k = JSON.parse(localStorage.getItem('cm_lm_cache') || 'null'); if (k) { L.data = k.d; L.at = k.at; } } catch (er) { } }
     finally { L.busy = 0; } return L.data; }
-  async function post(body) { var c = cfg(); if (!c) throw new Error('ยังไม่ได้ตั้งค่า LoanMan');
+  async function post(body) { var c = cfg(); if (!c) throw new Error('LoanMan not set up');
     var r = await fetch(c.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action: 'cm', token: CM_TOKEN }, body)) }), j = await r.json();
     if (!j || j.ok === false) throw new Error((j && j.error) || 'LoanMan error'); L.at = 0; return j; }
   // ---- lookups (id → name) ----
@@ -32,7 +32,7 @@
   function debtors() { return ((L.data && L.data.debtors) || []).filter(function (d) { return d && d.kind !== 'hist'; }); }
   function isClosed(d) { return !!(d && (d.closed || /close|ปิด|done/i.test(d.status || '') || (d.bal_now != null && Math.abs(+d.bal_now) < 0.01))); }
   function pName(id) { var p = people().find(function (x) { return x.id === id; }); return p ? p.name : id; }
-  function label(lk) { if (!lk) return ''; if (lk.t === 's') return '🍽 แชร์เงิน · ' + pName(lk.id); var d = debtors().find(function (x) { return x.id === lk.id; }); return d ? pName(d.pid) + ' › ' + (d.name || d.id) : lk.id; }
+  function label(lk) { if (!lk) return ''; if (lk.t === 's') return '🍽 Shared bills · ' + pName(lk.id); var d = debtors().find(function (x) { return x.id === lk.id; }); return d ? pName(d.pid) + ' › ' + (d.name || d.id) : lk.id; }
   window.lmLinkLabel = label;
   // ---- which CashMan item does a bill key belong to? ----
   function itemOfKey(key) { var k = String(key || '').split('::')[0], p = k.split('|'), kind = p[0], name = p[1] || '';
@@ -48,18 +48,18 @@
       if (c) best = { t: 'c', id: c.id }; }); return best; }
   // ---- link picker (themed popup) ----
   window.lmPick = async function (kind, idx) { var A = kind === 'P' ? D.planned : kind === 'Y' ? D.yearly : kind === 'M' ? D.monthly : D.installments, it = A && A[idx]; if (!it) return;
-    await load(); if (!L.data) return cmAsk ? cmAsk('⚠️ ' + E(L.err || 'โหลด LoanMan ไม่ได้'), { title: 'LoanMan', cancel: false }) : null;
+    await load(); if (!L.data) return cmAsk ? cmAsk('⚠️ ' + E(L.err || 'Could not load LoanMan'), { title: 'LoanMan', cancel: false }) : null;
     var G = {}; debtors().forEach(function (d) { (G[d.pid] = G[d.pid] || []).push(d); }); var sg = suggest(it), cur = it.lm ? it.lm.t + ':' + it.lm.id : '';
-    var opts = '<option value="">— ไม่ผูก —</option>' + people().slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'th'); }).map(function (p) {
-      return '<optgroup label="👤 ' + E(p.name) + '">' + (G[p.id] || []).slice().sort(function (a, b) { return (isClosed(a) - isClosed(b)) || String(b.start || '').localeCompare(String(a.start || '')); }).map(function (d) { var v = 'c:' + d.id, cl = isClosed(d); return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + (cl ? ' style="color:#9ca3af"' : '') + '>' + E(p.name) + ' › ' + E(d.name || d.id) + (cl ? ' (ปิดแล้ว)' : '') + '</option>'; }).join('') +
-        '<option value="s:' + E(p.id) + '"' + ('s:' + p.id === cur ? ' selected' : '') + '>' + E(p.name) + ' › 🍽 แชร์เงิน</option></optgroup>'; }).join('');
+    var opts = '<option value="">— not linked —</option>' + people().slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'th'); }).map(function (p) {
+      return '<optgroup label="👤 ' + E(p.name) + '">' + (G[p.id] || []).slice().sort(function (a, b) { return (isClosed(a) - isClosed(b)) || String(b.start || '').localeCompare(String(a.start || '')); }).map(function (d) { var v = 'c:' + d.id, cl = isClosed(d); return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + (cl ? ' style="color:#9ca3af"' : '') + '>' + E(p.name) + ' › ' + E(d.name || d.id) + (cl ? ' (closed)' : '') + '</option>'; }).join('') +
+        '<option value="s:' + E(p.id) + '"' + ('s:' + p.id === cur ? ' selected' : '') + '>' + E(p.name) + ' › 🍽 Shared bills</option></optgroup>'; }).join('');
     var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
-    ov.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:12px;padding:16px 18px;width:min(420px,96vw)"><h3 style="margin:0 0 4px;font-size:14px">🔗 ผูกกับ LoanMan</h3><div style="font-size:11px;color:var(--text3);margin-bottom:10px">' + E(it.name) + '</div>' +
-      '<select class="sel" id="lmp-s" style="width:100%">' + opts + '</select>' + (sg && !it.lm ? '<div style="font-size:11px;margin-top:6px">💡 แนะนำ: <b>' + E(label(sg)) + '</b> <a href="#" id="lmp-sg">✓ ใช้อันนี้</a></div>' : '') +
-      '<div style="font-size:10px;color:var(--text3);margin-top:8px">กด Received ใน CashMan → ลงรายการคืนใน LoanMan · บันทึกคืนใน LoanMan → CashMan ขึ้น Received เอง</div>' +
+    ov.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:12px;padding:16px 18px;width:min(420px,96vw)"><h3 style="margin:0 0 4px;font-size:14px">🔗 Link to LoanMan</h3><div style="font-size:11px;color:var(--text3);margin-bottom:10px">' + E(it.name) + '</div>' +
+      '<select class="sel" id="lmp-s" style="width:100%">' + opts + '</select>' + (sg && !it.lm ? '<div style="font-size:11px;margin-top:6px">💡 Suggested: <b>' + E(label(sg)) + '</b> <a href="#" id="lmp-sg">✓ Use this</a></div>' : '') +
+      '<div style="font-size:10px;color:var(--text3);margin-top:8px">Received in CashMan → repayment recorded in LoanMan · repayment in LoanMan → CashMan marks Received</div>' +
       '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button class="btn btn-ghost" id="lmp-x">Cancel</button><button class="btn btn-primary" id="lmp-ok">✓ Save</button></div></div>';
     document.body.appendChild(ov); var sel = ov.querySelector('#lmp-s'), close = function () { ov.remove(); };
-    var save = function () { var v = sel.value; if (v) it.lm = { t: v[0], id: v.slice(2) }; else delete it.lm; try { saveD(); } catch (e) { } close(); var l0 = document.querySelector('#rec-edit-ov .lm-link'); if (l0) l0.remove(); decoPop(); refresh(); toast2(v ? '🔗 ผูก LoanMan แล้ว' : 'ยกเลิกการผูก'); };
+    var save = function () { var v = sel.value; if (v) it.lm = { t: v[0], id: v.slice(2) }; else delete it.lm; try { saveD(); } catch (e) { } close(); var l0 = document.querySelector('#rec-edit-ov .lm-link'); if (l0) l0.remove(); decoPop(); refresh(); toast2(v ? '🔗 Linked to LoanMan' : 'Unlinked'); };
     ov.querySelector('#lmp-ok').onclick = save; ov.querySelector('#lmp-x').onclick = close; ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
     ov.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); else if (e.key === 'Enter') { e.preventDefault(); save(); } });
     var sgA = ov.querySelector('#lmp-sg'); if (sgA) sgA.onclick = function (e) { e.preventDefault(); sel.value = sg.t + ':' + sg.id; }; setTimeout(function () { sel.focus(); }, 30); };
@@ -70,12 +70,12 @@
     try { var S = D.lm_synced = D.lm_synced || {}, BP = D.bill_payments || {}, ch = 0;
       for (var k in BP) { var r = BP[k]; if (!r || !r.paid || S[k]) continue; var it = itemOfKey(k); if (!it || !it.lm || r._fromLM) continue;
         var amt = +r.paid_amount || +it.amount || 0, dt = r.paid_date || iso(new Date()), cm = 'CM|' + k;
-        try { var j = it.lm.t === 'c' ? await post({ op: 'addtxn', rec: { did: it.lm.id, date: dt, amt: amt, note: 'จาก CashMan · ' + it.name, cm: cm } })
+        try { var j = it.lm.t === 'c' ? await post({ op: 'addtxn', rec: { did: it.lm.id, date: dt, amt: amt, note: 'From CashMan · ' + it.name, cm: cm } })
                                      : await post({ op: 'addshare', rec: { pid: it.lm.id, date: dt, amt: amt, title: '💸 ' + it.name + ' (CashMan)', cm: cm } });
-          S[k] = { id: j.id, tbl: it.lm.t === 'c' ? 'txns' : 'shares' }; ch = 1; toast2('🔗 ลงใน LoanMan แล้ว · ' + it.name); } catch (e) { console.warn('lmlink push', e); L.err = String(e.message || e); } }
+          S[k] = { id: j.id, tbl: it.lm.t === 'c' ? 'txns' : 'shares' }; ch = 1; toast2('🔗 Recorded in LoanMan · ' + it.name); } catch (e) { console.warn('lmlink push', e); L.err = String(e.message || e); } }
       // un-marked → delete in LoanMan
       for (var k2 in S) { var r2 = BP[k2]; if (r2 && r2.paid) continue; var s = S[k2]; if (!s || !s.id) { delete S[k2]; ch = 1; continue; }
-        try { await post({ op: 'del', tbl: s.tbl, id: s.id }); delete S[k2]; ch = 1; toast2('🔗 ลบรายการใน LoanMan แล้ว'); } catch (e) { console.warn('lmlink del', e); } }
+        try { await post({ op: 'del', tbl: s.tbl, id: s.id }); delete S[k2]; ch = 1; toast2('🔗 Removed from LoanMan'); } catch (e) { console.warn('lmlink del', e); } }
       if (ch) { try { saveD(); } catch (e) { } } } finally { busy = 0; } }
   // ---- 2) LoanMan → CashMan ----
   async function pullIn() { if (!window.D || typeof billOccurrences !== 'function') return; var any = ['planned', 'yearly', 'monthly', 'installments'].some(function (t) { return (D[t] || []).some(function (x) { return x && x.lm; }); }); if (!any) return;
@@ -91,7 +91,7 @@
       if (!R.length) return; var sum = R.reduce(function (s, x) { return s + (it.lm.t === 'c' ? +x.amt || 0 : +(x.split && x.split.me) || +x.amt || 0); }, 0), last = R.map(function (x) { return x.date; }).sort().pop(), due = +o.amount || 0;
       R.forEach(function (x) { used[x.id] = 1; });
       BP[fk] = { paid: sum >= due - 0.005, partial: sum < due - 0.005, paid_amount: Math.round(sum * 100) / 100, paid_date: last, remaining: Math.max(0, Math.round((due - sum) * 100) / 100), due: iso(o.due), type: o.type || '', card: o.card || '', auto_pay: false, _fromLM: 1, _lmId: R[0].id, period: per };
-      if (BP[fk].partial) BP[fk].paid = false; ch = 1; toast2('🔗 รับจาก LoanMan · ' + it.name + ' ฿' + F(sum)); });
+      if (BP[fk].partial) BP[fk].paid = false; ch = 1; toast2('🔗 Received from LoanMan · ' + it.name + ' ฿' + F(sum)); });
     if (ch) { try { saveD(); } catch (e) { } refresh(); } }
   // ---- show link in Edit popup (#rec-edit-ov) + Bills Reminder name badge ----
   function decoPop() { var ov = document.getElementById('rec-edit-ov'); if (!ov || ov.querySelector('.lm-link')) return; var bt = ov.querySelector('button[onclick^="recEditSave("]'); if (!bt) return;
@@ -100,7 +100,7 @@
     // v3: follow the popup's I/E select live (new items / switching to Income show the box without saving first)
     var dsel = ov.querySelector('select[data-f="direction"]'), want = function () { return (dsel ? dsel.value === 'income' : false) || isRecv(it); };
     var d = document.createElement('div'); d.className = 'lm-link'; d.style.cssText = 'border:1px solid ' + (it.lm ? '#8b5cf6' : 'var(--border)') + ';border-radius:8px;padding:6px 8px;margin-top:8px;font-size:11px;display:flex;gap:8px;align-items:center';
-    d.innerHTML = '<b style="font-size:9px;color:var(--text3);text-transform:uppercase">🔗 LoanMan</b><span style="flex:1">' + (it.lm ? E(label(it.lm)) : '<span style="color:var(--text3)">ยังไม่ผูก</span>') + '</span><button class="btn btn-ghost" style="font-size:10px" onclick="lmPick(\'' + K + '\',' + m[2] + ')">' + (it.lm ? 'เปลี่ยน' : '+ ผูก') + '</button>';
+    d.innerHTML = '<b style="font-size:9px;color:var(--text3);text-transform:uppercase">🔗 LoanMan</b><span style="flex:1">' + (it.lm ? E(label(it.lm)) : '<span style="color:var(--text3)">Not linked</span>') + '</span><button class="btn btn-ghost" style="font-size:10px" onclick="lmPick(\'' + K + '\',' + m[2] + ')">' + (it.lm ? 'Change' : '+ Link') + '</button>';
     (bt.parentNode && bt.parentNode.parentNode || ov).insertBefore(d, bt.parentNode); d.style.display = want() ? 'flex' : 'none'; if (dsel && !dsel._lm) { dsel._lm = 1; dsel.addEventListener('change', function () { var x = ov.querySelector('.lm-link'); if (x) x.style.display = want() ? 'flex' : 'none'; }); } load().then(function () { var s = d.querySelector('span'); if (s && it.lm) s.textContent = label(it.lm); }); }
   function decoBR() { document.querySelectorAll('button,a').forEach(function (b) { if (b._lm || !/Received/.test(b.textContent || '')) return; var oc = b.getAttribute('onclick') || '', m = /'([PYMI]\|[^']+?)(?:::\d{4}-\d{2})?'/.exec(oc); if (!m) return;
       var it = itemOfKey(m[1].replace(/\\'/g, "'")); b._lm = 1; if (!it || !it.lm) return; b.insertAdjacentHTML('afterend', '<span title="' + E(label(it.lm)) + '" style="font-size:9px;color:#7c3aed;margin-left:4px;cursor:help">🔗 LM</span>'); }); }

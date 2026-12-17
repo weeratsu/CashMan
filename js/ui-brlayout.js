@@ -1,6 +1,6 @@
 // ui-brlayout.js v1 (Nov 29 2026) — Bills Reminder cleanup (layout only, no logic change)
-//  • Sub-tabs at the top: บิลที่ต้องจ่าย | Payment History (remembered) — each shows only its own part
-//  • One compact filter panel for the bills list: สถานะ (status pills) · วันที่ (date pickers) · หมวด (category pills)
+//  • Sub-tabs at the top: Bills to pay | Payment History (remembered) — each shows only its own part
+//  • One compact filter panel for the bills list: Status (status pills) · Date (date pickers) · Category (category pills)
 //    with labels on the left, "Mark all due paid" moved to the right of the status row
 //  • KPI boxes stay on the Bills tab only
 (function () {
@@ -38,7 +38,7 @@
       bar.addEventListener('click', function (e) { var b = e.target.closest('button[data-brs]'); if (!b) return; try { localStorage.setItem(KEY, b.dataset.brs); } catch (er) { } bar._h = ''; apply(); window.scrollTo(0, 0); });
       root.insertBefore(bar, root.firstChild);
     }
-    var html = pill('bills', id === 'bills', 'บิลที่ต้องจ่าย', 'fa-file-invoice') + pill('hist', id === 'hist', 'Payment History', 'fa-clock-rotate-left');
+    var html = pill('bills', id === 'bills', 'Bills to pay', 'fa-file-invoice') + pill('hist', id === 'hist', 'Payment History', 'fa-clock-rotate-left');
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     // ---------- show / hide ----------
     [].slice.call(root.children).forEach(function (c) {
@@ -79,7 +79,7 @@
       if (!r) { r = document.createElement('div'); r.className = 'brf-row'; r.dataset.k = key; r.innerHTML = '<span class="brf-lbl">' + label + '</span>'; P.appendChild(r); }
       if (el.parentNode !== r) { el.style.margin = '0'; el.style.flex = '1'; r.appendChild(el); }
     }
-    row('st', 'สถานะ', statusRow);
+    row('st', 'Status', statusRow);
     // v3: status buttons → one dropdown (class="sel"); "Mark all due paid" stays as a button on the right
     var sbtns = [].slice.call(statusRow.querySelectorAll('button')).filter(function (b) { return !/Mark all due paid/.test(b.textContent); });
     if (sbtns.length && !statusRow.querySelector('select.br-st')) {
@@ -89,8 +89,8 @@
       sel.onchange = function () { var b = sbtns[+sel.value]; if (b) b.click(); };
       statusRow.insertBefore(sel, statusRow.firstChild);
     }
-    row('dt', 'วันที่', dateRow);
-    if (catBar) { var lb = catBar.querySelector('span'); if (lb && /หมวด/.test(lb.textContent)) lb.remove(); row('ct', 'หมวด', catBar); }
+    row('dt', 'Date', dateRow);
+    if (catBar) { var lb = catBar.querySelector('span'); if (lb && /Category/.test(lb.textContent)) lb.remove(); row('ct', 'Category', catBar); }
     // status row: keep "Mark all due paid" at the far right; drop the stray divider line under it
     statusRow.style.display = 'flex'; statusRow.style.flexWrap = 'wrap'; statusRow.style.gap = '6px'; statusRow.style.alignItems = 'center';
     statusRow.style.borderBottom = 'none'; statusRow.style.paddingBottom = '0';

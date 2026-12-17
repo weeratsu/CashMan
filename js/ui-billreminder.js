@@ -162,20 +162,20 @@ function occEditOverride(billKey, period, fullKey, defCard, defAmt, defDue){
   ovv.id='occ-edit-ov'; ovv.setAttribute('data-okey',okey); ovv.setAttribute('data-fullkey',fullKey||'');
   ovv.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
   var rows=''+
-   '<div style="display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">\u0e1a\u0e31\u0e15\u0e23\u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22 (\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e07\u0e27\u0e14\u0e19\u0e35\u0e49)</label>'+
-   '<select id="occ-card" style="font-size:12px;padding:5px 8px"><option value="">\u2014 \u0e43\u0e0a\u0e49\u0e04\u0e48\u0e32 default \u2014</option>'+cOpts(curCard)+'</select></div>'+
-   '<div style="display:flex;gap:8px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">\u0e22\u0e2d\u0e14 (\u0e3f)</label>'+
+   '<div style="display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">Paid by card (this period only)</label>'+
+   '<select id="occ-card" style="font-size:12px;padding:5px 8px"><option value="">\u2014 use default \u2014</option>'+cOpts(curCard)+'</select></div>'+
+   '<div style="display:flex;gap:8px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">Amount (\u0e3f)</label>'+
    '<input id="occ-amt" type="number" step="0.01" value="'+curAmt+'" placeholder="default" style="font-size:12px;padding:5px 8px"></div>'+
-   '<div style="flex:1;display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">\u0e27\u0e31\u0e19\u0e15\u0e31\u0e14/\u0e04\u0e23\u0e1a\u0e01\u0e33\u0e2b\u0e19\u0e14</label>'+
+   '<div style="flex:1;display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">Charge / due date</label>'+
    '<input id="occ-due" type="date" value="'+curDue+'" style="font-size:12px;padding:5px 8px"></div></div>'+
-   '<div style="display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">\u0e27\u0e31\u0e19\u0e08\u0e48\u0e32\u0e22\u0e08\u0e23\u0e34\u0e07 (\u0e16\u0e49\u0e32\u0e08\u0e48\u0e32\u0e22\u0e41\u0e25\u0e49\u0e27)</label>'+
+   '<div style="display:flex;flex-direction:column;gap:2px"><label style="font-size:10px;color:var(--text2)">Actual paid date (if paid)</label>'+
    '<input id="occ-paid" type="date" value="'+curPaid+'" style="font-size:12px;padding:5px 8px"></div>';
   ovv.innerHTML='<div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;max-width:420px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3)">'+
-   '<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px"><i class="fa-solid fa-pen" style="color:var(--primary)"></i><span style="font-weight:700;font-size:13px">\u0e41\u0e01\u0e49\u0e07\u0e27\u0e14\u0e19\u0e35\u0e49 \u00b7 '+esc(period)+'</span><span style="flex:1"></span><button class="del-btn" onclick="occCancelEdit()"><i class="fa-solid fa-xmark"></i></button></div>'+
+   '<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px"><i class="fa-solid fa-pen" style="color:var(--primary)"></i><span style="font-weight:700;font-size:13px">Edit this period \u00b7 '+esc(period)+'</span><span style="flex:1"></span><button class="del-btn" onclick="occCancelEdit()"><i class="fa-solid fa-xmark"></i></button></div>'+
    '<div style="padding:16px;display:flex;flex-direction:column;gap:10px">'+rows+
-   '<div style="font-size:10px;color:var(--text3)">\u0e01\u0e32\u0e23\u0e41\u0e01\u0e49\u0e19\u0e35\u0e49\u0e21\u0e35\u0e1c\u0e25\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e07\u0e27\u0e14 '+esc(period)+' \u0e40\u0e17\u0e48\u0e32\u0e19\u0e31\u0e49\u0e19 \u2014 \u0e07\u0e27\u0e14\u0e2d\u0e37\u0e48\u0e19\u0e44\u0e21\u0e48\u0e01\u0e23\u0e30\u0e17\u0e1a</div>'+
+   '<div style="font-size:10px;color:var(--text3)">This change applies to period '+esc(period)+' only \u2014 other periods are not affected</div>'+
    '</div>'+
-   '<div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:space-between"><button class="btn btn-ghost" onclick="occClearOverride()" style="color:var(--error)">\u0e25\u0e49\u0e32\u0e07 override</button><span style="flex:1"></span><button class="btn btn-ghost" onclick="occCancelEdit()">Cancel</button><button class="btn btn-primary" onclick="occSaveOverride()"><i class="fa-solid fa-check"></i> Save</button></div>'+
+   '<div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:space-between"><button class="btn btn-ghost" onclick="occClearOverride()" style="color:var(--error)">Clear override</button><span style="flex:1"></span><button class="btn btn-ghost" onclick="occCancelEdit()">Cancel</button><button class="btn btn-primary" onclick="occSaveOverride()"><i class="fa-solid fa-check"></i> Save</button></div>'+
    '</div>';
   document.body.appendChild(ovv);
   ovv.addEventListener('mousedown',function(e){if(e.target===ovv)occCancelEdit();});
@@ -822,7 +822,7 @@ var di=document.getElementById('brpd_'+fullKey.replace(/[^a-zA-Z0-9]/g,'_'));
 // v327 (user Oct 16 2026): REQUIRE a chosen payment date — never silently default to today
 // (that was overwriting real paid dates with 16/10 when the user clicked Pay without picking a day).
 var pd=(di&&di.value)?di.value:'';
-if(!/^\d{4}-\d{2}-\d{2}$/.test(pd)){ alert('\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19 (Pick the payment date first)'); if(di)try{di.focus();}catch(e){} return; }
+if(!/^\d{4}-\d{2}-\d{2}$/.test(pd)){ alert('Pick the payment date first'); if(di)try{di.focus();}catch(e){} return; }
 D.bill_payments[fullKey]={paid:true,paid_date:pd,paid_amount:amount,due:dueISO||'',type:typ||'',card:card||'',auto_pay:!!autoPay};
 // v323: lock period (statement cycle) + orig_due (bill's own date) so History can fold + badge it.
 if(/^\d{4}-\d{2}$/.test(period||''))D.bill_payments[fullKey].period=period;
@@ -1221,7 +1221,7 @@ h+='<tr data-bkey="'+esc(o.fullKey)+'" style="'+rowStyle+'">'+
 (o.paid?'<div style="margin-top:3px"><span style="font-size:8px;color:var(--text3)">'+(o._income?'received ':'paid ')+(D.bill_payments&&D.bill_payments[o.fullKey]&&D.bill_payments[o.fullKey].paid_date?fmtDate(D.bill_payments[o.fullKey].paid_date):'')+'</span> <button class="btn btn-ghost" style="font-size:8px;padding:1px 6px" onclick="toggleBillPaid(\''+o.fullKey.replace(/'/g,"\\'")+'\',0,false,\'\',\''+((o._utilUtility||'')).replace(/'/g,"\\'")+'\',\''+(o._utilPeriod||'')+'\')"><i class="fa-solid fa-rotate-left"></i> Unmark</button></div>'
 :((o.auto_pay||st==='auto_paid')&&!(D&&D.autopay_cancelled&&D.autopay_cancelled[o.fullKey]))?'<div style="margin-top:3px"><span style="font-size:8px;color:var(--text3)">'+(st==='auto_paid'?'charged automatically \u00b7 no action needed':'will be auto-charged \u00b7 no action needed')+'</span></div>'
 :'<div style="margin-top:3px;display:flex;gap:3px;align-items:center"><input type="date" id="brpd_'+o.fullKey.replace(/[^a-zA-Z0-9]/g,'_')+'" value="" style="font-size:8px;padding:1px 3px;width:104px" title="'+(o._income?'Received date':'Payment date')+'"><button class="btn '+(o._income?'btn-ghost" style="font-size:8px;padding:2px 7px;background:#10b981;color:#fff"':'btn-primary" style="font-size:8px;padding:2px 7px"')+' onclick="markRowPaid(\''+o.fullKey.replace(/'/g,"\\'")+'\','+o.amount+',\''+_billISO(o.orig_due||o.due)+'\',\''+(o.type||'').replace(/'/g,"\\'")+'\',\''+(o.card||'').replace(/'/g,"\\'")+'\','+(o.auto_pay?'true':'false')+',\''+((o._utilUtility||'')).replace(/'/g,"\\'")+'\',\''+(o._utilPeriod||'')+'\',\''+(o.card_period||'')+'\')"><i class="fa-solid fa-'+(o._income?'hand-holding-dollar':'check')+'"></i> '+(o._income?'Received':'Pay')+'</button></div>')+
-(( o.kind && o.kind!=='Card Statement' && !o._income )?('<div style="margin-top:3px"><button title="\u0e41\u0e01\u0e49\u0e44\u0e02\u0e40\u0e09\u0e1e\u0e32\u0e30\u0e07\u0e27\u0e14\u0e19\u0e35\u0e49 (card/amount/due/paid)" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text3);font-size:9px;padding:1px 6px" onclick="occEditOverride(\''+(o.key||'').replace(/'/g,"\\'")+'\',\''+_rowPer(o)+'\',\''+(o.fullKey||'').replace(/'/g,"\\'")+'\',\''+(o.card||'').replace(/'/g,"\\'")+'\','+(o.amount||0)+',\''+_billISO(o.orig_due||o.due)+'\')"><i class=\"fa-solid fa-pen\"></i> \u0e41\u0e01\u0e49\u0e07\u0e27\u0e14\u0e19\u0e35\u0e49'+((D.occ_overrides&&D.occ_overrides[o.key+'::'+_rowPer(o)])?' \u2022':'')+'</button></div>'):'')+
+(( o.kind && o.kind!=='Card Statement' && !o._income )?('<div style="margin-top:3px"><button title="Edit this period only (card/amount/due/paid)" style="background:none;border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text3);font-size:9px;padding:1px 6px" onclick="occEditOverride(\''+(o.key||'').replace(/'/g,"\\'")+'\',\''+_rowPer(o)+'\',\''+(o.fullKey||'').replace(/'/g,"\\'")+'\',\''+(o.card||'').replace(/'/g,"\\'")+'\','+(o.amount||0)+',\''+_billISO(o.orig_due||o.due)+'\')"><i class=\"fa-solid fa-pen\"></i> Edit this period'+((D.occ_overrides&&D.occ_overrides[o.key+'::'+_rowPer(o)])?' \u2022':'')+'</button></div>'):'')+
 '</td></tr>';
 // Statement detail: list the underlying charges as greyed, non-actionable rows
 if(o.children&&o.children.length){
@@ -1247,8 +1247,8 @@ if(_exAmt>0&&!o._pdfDriven){h+='<tr class="'+_gid+'" style="opacity:.6;font-size
 // (installment + recurring) is "other spend" the bank billed that we don't itemise. Show it so the
 // PDF total reconciles: amount_due = installment/recurring children + other spend.
 else if(_exAmt>0.009&&o._pdfDriven&&_chSum>0.01){h+='<tr class="'+_gid+'" style="opacity:.7;font-size:10px;display:none"><td></td>'+
-'<td style="padding-left:16px">\u21b3 <i class="fa-solid fa-receipt" style="font-size:8px;color:var(--text3)"></i> \u0e2a\u0e48\u0e27\u0e19\u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d (other spend)</td>'+
-'<td><span style="font-size:8px;color:var(--text3)">from statement</span></td><td><span style="font-size:8px;color:var(--text3)">\u0e22\u0e2d\u0e14\u0e1a\u0e34\u0e25 \u2212 \u0e1c\u0e48\u0e2d\u0e19/recurring</span></td>'+
+'<td style="padding-left:16px">\u21b3 <i class="fa-solid fa-receipt" style="font-size:8px;color:var(--text3)"></i> Other spend</td>'+
+'<td><span style="font-size:8px;color:var(--text3)">from statement</span></td><td><span style="font-size:8px;color:var(--text3)">statement \u2212 installments/recurring</span></td>'+
 '<td class="r" style="font-family:var(--mono);color:var(--text2)">\u0e3f'+fmt(_exAmt)+'</td>'+
 '<td></td><td></td><td></td></tr>';}}
 });
@@ -1458,7 +1458,7 @@ var _cardList=Object.keys(_cardSet).sort(function(a,b){if(a==='Cash/Direct')retu
 h+='<select id="hist-f-card" class="sel" style="font-size:10px;padding:2px 6px" onchange="setHistTCM()"><option value="">All cards</option>'+_cardList.map(function(cn){return '<option value="'+esc(cn)+'"'+(_histFCard===cn?' selected':'')+'>'+esc(cn)+'</option>';}).join('')+'</select>';
 if(_histFiltered)h+='<button class="btn btn-ghost" style="font-size:9px;padding:2px 8px" onclick="clearHistFilter()"><i class="fa-solid fa-xmark"></i> Clear</button>';
 // v289: fold-under-statement toggle. ON (default) = card charges nest inside their statement row.
-h+='<label style="font-size:10px;color:var(--text2);display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto" title="Group charges that belong to a card statement under that statement (expandable) instead of listing them separately"><input type="checkbox" id="hist-fold-card"'+(_histFoldCard?' checked':'')+' onchange="setHistFoldCard(this.checked)"> \u0e23\u0e27\u0e21 trx \u0e44\u0e27\u0e49\u0e43\u0e19\u0e1a\u0e34\u0e25\u0e1a\u0e31\u0e15\u0e23</label>';
+h+='<label style="font-size:10px;color:var(--text2);display:flex;align-items:center;gap:4px;cursor:pointer;margin-left:auto" title="Group charges that belong to a card statement under that statement (expandable) instead of listing them separately"><input type="checkbox" id="hist-fold-card"'+(_histFoldCard?' checked':'')+' onchange="setHistFoldCard(this.checked)"> Group charges under card statement</label>';
 h+='</div>';
 if(!hist.length){h+='<p class="text-muted" style="font-size:11px">'+(_histTotalCount?'No payments match this filter.':'No payments recorded yet. Mark a bill paid to log it here.')+'</p>';}
 else{
@@ -1566,8 +1566,8 @@ if(_extra>0.005&&!_histStmtIsPdf(r)){h+='<tr class="'+_hgid+'" style="display:no
 '<td class="r" style="font-family:var(--mono);font-size:10px;color:#2563eb">\u0e3f'+fmt(_extra)+'</td><td></td><td></td><td></td></tr>';}
 // BREAKDOWN (real PDF statement in history): show the "other spend" gap so the PDF total reconciles.
 else if(_extra>0.009&&_histStmtIsPdf(r)&&_kidSum>0.01){h+='<tr class="'+_hgid+'" style="display:none;background:var(--bg2)"><td></td>'+
-'<td style="padding-left:22px;color:var(--text2);font-size:10px"><i class="fa-solid fa-receipt" style="font-size:8px;margin-right:3px;color:var(--text3)"></i>\u0e2a\u0e48\u0e27\u0e19\u0e17\u0e35\u0e48\u0e40\u0e2b\u0e25\u0e37\u0e2d (other spend)</td>'+
-'<td style="font-size:9px;color:var(--text3)">\u0e22\u0e2d\u0e14\u0e1a\u0e34\u0e25 \u2212 \u0e1c\u0e48\u0e2d\u0e19/recurring</td><td></td>'+
+'<td style="padding-left:22px;color:var(--text2);font-size:10px"><i class="fa-solid fa-receipt" style="font-size:8px;margin-right:3px;color:var(--text3)"></i>Other spend</td>'+
+'<td style="font-size:9px;color:var(--text3)">statement \u2212 installments/recurring</td><td></td>'+
 '<td class="r" style="font-family:var(--mono);font-size:10px;color:var(--text2)">\u0e3f'+fmt(_extra)+'</td><td></td><td></td><td></td></tr>';}
 }
 });
@@ -1632,7 +1632,7 @@ if(rec&&rec.paid){
     var rows=document.querySelectorAll('[data-histkey]'),r=null;
     for(var i=0;i<rows.length;i++){if(rows[i].getAttribute('data-histkey')===fullKey){r=rows[i];break;}}
     if(!r){var pfx=fullKey.split('::')[0];for(var j=0;j<rows.length;j++){if(String(rows[j].getAttribute('data-histkey')).indexOf(pfx)===0){r=rows[j];break;}}}
-    if(!r){toast('\u0e44\u0e21\u0e48\u0e1e\u0e1a\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23\u0e43\u0e19 Payment History');return;}
+    if(!r){toast('Not found in Payment History');return;}
     var p=r.parentNode;while(p&&p!==document.body){if(p.id&&p.id.indexOf('hgrp_')===0&&p.style.display==='none'){p.style.display='';var hd=p.previousElementSibling;var cc=hd&&hd.querySelector('.hgc');if(cc)cc.textContent='\u25bc';}p=p.parentNode;}
     if(r.style.display==='none')r.style.display='';
     try{r.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){r.scrollIntoView();}
@@ -1647,7 +1647,7 @@ try{renderBillReminder();}catch(e){}
 setTimeout(function(){
 var rows=document.querySelectorAll('[data-bkey]'),r=null;
 for(var i=0;i<rows.length;i++){if(rows[i].getAttribute('data-bkey')===fullKey){r=rows[i];break;}}
-if(!r){toast('\u0e1a\u0e34\u0e25\u0e19\u0e35\u0e49\u0e44\u0e21\u0e48\u0e2d\u0e22\u0e39\u0e48\u0e43\u0e19\u0e0a\u0e48\u0e27\u0e07\u0e17\u0e35\u0e48\u0e41\u0e2a\u0e14\u0e07');return;}
+if(!r){toast('This bill is outside the shown range');return;}
 try{r.scrollIntoView({block:'center',behavior:'smooth'});}catch(e){r.scrollIntoView();}
 var bg=r.style.background,bs=r.style.boxShadow;r.style.transition='background .4s';r.style.background='rgba(59,130,246,0.18)';r.style.boxShadow='inset 3px 0 0 var(--primary)';
 setTimeout(function(){r.style.background=bg;r.style.boxShadow=bs;},2200);
@@ -1657,7 +1657,7 @@ window.billJumpTo=billJumpTo;
 // Pay from the calendar popup (uses its own date input id).
 function billPayFromCal(fullKey,amount,dueISO,typ,card,autoPay,uu,up,per){
 var di=document.getElementById('calpd');var pd=di&&di.value;
-if(!/^\d{4}-\d{2}-\d{2}$/.test(pd||'')){alert('\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e08\u0e48\u0e32\u0e22\u0e01\u0e48\u0e2d\u0e19 (Pick the payment date first)');return;}
+if(!/^\d{4}-\d{2}-\d{2}$/.test(pd||'')){alert('Pick the payment date first');return;}
 var tmp=document.createElement('input');tmp.type='hidden';tmp.id='brpd_'+fullKey.replace(/[^a-zA-Z0-9]/g,'_');tmp.value=pd;
 var old=document.getElementById(tmp.id);if(old)old.id=tmp.id+'_x';
 document.body.appendChild(tmp);

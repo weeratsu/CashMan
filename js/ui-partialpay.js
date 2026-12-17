@@ -19,7 +19,7 @@
     if (!close) r.remaining = Math.round(((+total || 0) - sum) * 100) / 100; else delete r.remaining;
     try { saveD(); } catch (e) { }
     rerender();
-    if (typeof toast === 'function') toast(close ? '✅ จ่ายแล้ว ฿' + F(sum) + (r.partial ? ' · ปิดงวดนี้' : '') : '🟠 จ่ายบางส่วน ฿' + F(amt) + ' · เหลือ ฿' + F(r.remaining));
+    if (typeof toast === 'function') toast(close ? '✅ Paid ฿' + F(sum) + (r.partial ? ' · closed' : '') : '🟠 Partly paid ฿' + F(amt) + ' · left ฿' + F(r.remaining));
   }
   function prevOf(key) { var r = (D.bill_payments || {})[key]; return (r && Array.isArray(r.parts) && !r.paid) ? r.parts.slice() : (r && r.partial && Array.isArray(r.parts) ? r.parts.slice() : []); }
   // standard popup (Cancel left / ✓ Pay right, Enter/Esc)
@@ -31,11 +31,11 @@
     var dn = null; o.addEventListener('mousedown', function (e) { dn = e.target; }); o.addEventListener('mouseup', function (e) { if (dn === o && e.target === o) o.remove(); dn = null; });
     o.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(380px,96vw);box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
       '<h3 style="margin:0 0 4px;font-size:14px"><i class="fa-solid fa-check"></i> ' + title + '</h3>' +
-      '<div style="font-size:10px;color:var(--text3);margin-bottom:10px">ยอดบิล ฿' + F(total) + (paid > 0 ? ' · จ่ายแล้ว ฿' + F(paid) + ' (' + prevParts.length + ' ครั้ง) · เหลือ ฿' + F(left) : '') + '</div>' +
+      '<div style="font-size:10px;color:var(--text3);margin-bottom:10px">Bill ฿' + F(total) + (paid > 0 ? ' · paid ฿' + F(paid) + ' (' + prevParts.length + '  times) · left ฿' + F(left) : '') + '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
-      '<div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">ยอดที่จ่าย</label><input id="pp-amt" class="inp" inputmode="decimal" value="' + left.toFixed(2) + '"></div>' +
-      '<div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">วันที่จ่าย</label><input id="pp-date" type="date" class="inp" value="' + (dateDefault || today()) + '"></div></div>' +
-      '<label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:10px"><input type="checkbox" id="pp-close" checked> ปิดงวดนี้ <span style="color:var(--text3);font-size:10px">(ไม่ติ๊ก = บิลยังค้างยอดที่เหลือ จ่ายต่อได้)</span></label>' +
+      '<div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">Amount paid</label><input id="pp-amt" class="inp" inputmode="decimal" value="' + left.toFixed(2) + '"></div>' +
+      '<div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">Payment date</label><input id="pp-date" type="date" class="inp" value="' + (dateDefault || today()) + '"></div></div>' +
+      '<label style="display:flex;align-items:center;gap:6px;font-size:11px;margin-top:10px"><input type="checkbox" id="pp-close" checked> Close this period <span style="color:var(--text3);font-size:10px">(unticked = the rest stays due, pay later)</span></label>' +
       '<div id="pp-err" style="color:var(--error);font-size:10px;min-height:14px;margin-top:4px"></div>' +
       '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px"><button class="btn btn-ghost" id="pp-no">Cancel</button><button class="btn btn-primary" id="pp-yes"><i class="fa-solid fa-check"></i> Pay</button></div>' +
       '<div style="font-size:9px;color:var(--text3);margin-top:6px">Enter = Pay · Esc = Cancel</div></div>';
@@ -44,8 +44,8 @@
     A.addEventListener('input', function () { var v = parseFloat(String(A.value).replace(/,/g, '')); C.checked = !(v < left - 0.005); });
     var ok = function () {
       var v = parseFloat(String(A.value).replace(/,/g, '')), d = Dt.value;
-      if (!(v > 0)) { document.getElementById('pp-err').textContent = 'ใส่ยอดที่จ่าย'; A.focus(); return; }
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { document.getElementById('pp-err').textContent = 'เลือกวันที่จ่าย'; Dt.focus(); return; }
+      if (!(v > 0)) { document.getElementById('pp-err').textContent = 'Enter the amount paid'; A.focus(); return; }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) { document.getElementById('pp-err').textContent = 'Pick the payment date'; Dt.focus(); return; }
       o.remove(); cb(v, d, C.checked);
     };
     document.getElementById('pp-no').onclick = function () { o.remove(); };
@@ -104,7 +104,7 @@
       var self = this, args = arguments;
       if (checked || window._ppDelOk) return o.apply(self, args);
       var r = (D.bill_payments || {})[key] || {}, nm = String(key).split('|')[1] || key;
-      window.cmConfirm('ลบรายการจ่ายนี้ออกจากประวัติ?\n\n' + nm + (r.paid_amount ? '\n฿' + F(r.paid_amount) : '') + (r.paid_date ? ' · ' + r.paid_date : '') + '\n\nบิลจะกลับเป็น "ยังไม่จ่าย"',
+      window.cmConfirm('Remove this payment from history?\n\n' + nm + (r.paid_amount ? '\n฿' + F(r.paid_amount) : '') + (r.paid_date ? ' · ' + r.paid_date : '') + '\n\nThe bill goes back to "not paid"',
         function () { window._ppDelOk = 1; try { o.apply(self, args); } finally { window._ppDelOk = 0; } },
         { title: 'Remove payment', danger: true });
     }; });
@@ -115,7 +115,7 @@
         var r = openPart((D.bill_payments || {})[x.fullKey]) || (x.statementPeriod ? openPart(findCB(x.card, x.statementPeriod)) : null);
         if (!r) return;
         x.paid = false; x.partial = true; x.amount_full = x.amount; x.paid_amount = r.paid_amount; x.amount = r.remaining;
-        x.info = (x.info ? x.info + ' ' : '') + '· จ่ายแล้ว ฿' + F(r.paid_amount) + ' เหลือ ฿' + F(r.remaining);
+        x.info = (x.info ? x.info + ' ' : '') + '· paid ฿' + F(r.paid_amount) + ' left ฿' + F(r.remaining);
       });
       return occ;
     }; });
@@ -138,7 +138,7 @@
       if (amtNode) amtNode.textContent = '\u0e3f' + F(r.remaining);
       var s = document.createElement('span'); s.className = 'pp-rem';
       s.style.cssText = 'font-size:9px;padding:1px 6px;border-radius:999px;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;margin-left:6px';
-      s.textContent = '🟠 จ่ายแล้วบางส่วน ฿' + F(r.paid_amount) + ' / ฿' + F(r.paid_amount + r.remaining);
+      s.textContent = '🟠 Partly paid ฿' + F(r.paid_amount) + ' / ฿' + F(r.paid_amount + r.remaining);
       (amtNode || n.parentNode).after(s);
     });
   }

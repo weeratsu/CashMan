@@ -25,8 +25,8 @@
     var keys = Object.keys(cats).sort(function (a, b) { return a.localeCompare(b); });
     if (CAT && !cats[CAT]) { CAT = ''; }
     // v2 (Dec 3 2026): pills → one dropdown (same look as the สถานะ dropdown)
-    var html = '<span style="font-size:10px;color:var(--text3);margin-right:2px">หมวด</span><select class="sel br-catsel" style="font-size:11px;min-width:160px">' +
-      [''].concat(keys).map(function (k) { return '<option value="' + k.replace(/"/g, '&quot;') + '"' + (CAT === k ? ' selected' : '') + '>' + (k || 'ทุกหมวด') + '</option>'; }).join('') + '</select>';
+    var html = '<span style="font-size:10px;color:var(--text3);margin-right:2px">Category</span><select class="sel br-catsel" style="font-size:11px;min-width:160px">' +
+      [''].concat(keys).map(function (k) { return '<option value="' + k.replace(/"/g, '&quot;') + '"' + (CAT === k ? ' selected' : '') + '>' + (k || 'All categories') + '</option>'; }).join('') + '</select>';
     if (!bar || !root().contains(bar)) {
       bar = document.createElement('div'); bar.id = 'br-catbar'; bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 8px';
       bar.addEventListener('change', function (e) { var s = e.target.closest('select.br-catsel'); if (!s) return; CAT = s.value; try { localStorage.setItem('cm_br_cat', CAT); } catch (er) { } bar._h = ''; apply(); });

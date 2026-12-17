@@ -13,8 +13,8 @@
     title._cm = 1; var c = cur(), ty = new Date().getFullYear();
     var ys = []; for (var y = ty - 3; y <= ty + 5; y++) ys.push(y); if (ys.indexOf(c.y) < 0) ys.push(c.y); ys.sort();
     var S = 'font-size:inherit;font-weight:700;border:0;background:transparent;color:inherit;cursor:pointer;padding:0 2px;font-family:inherit';
-    title.innerHTML = '<select style="' + S + '" title="เลือกเดือน" onchange="calJump(+this.nextElementSibling.value,+this.value)">' + MO.map(function (n, i) { return '<option value="' + i + '"' + (i === c.m ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
-      '<select style="' + S + '" title="เลือกปี" onchange="calJump(+this.value,+this.previousElementSibling.value)">' + ys.map(function (y) { return '<option value="' + y + '"' + (y === c.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>';
+    title.innerHTML = '<select style="' + S + '" title="Pick month" onchange="calJump(+this.nextElementSibling.value,+this.value)">' + MO.map(function (n, i) { return '<option value="' + i + '"' + (i === c.m ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
+      '<select style="' + S + '" title="Pick year" onchange="calJump(+this.value,+this.previousElementSibling.value)">' + ys.map(function (y) { return '<option value="' + y + '"' + (y === c.y ? ' selected' : '') + '>' + y + '</option>'; }).join('') + '</select>';
   }
   setInterval(function () { try { apply(); } catch (e) { console.warn('calmonth', e); } }, 400);
 })();

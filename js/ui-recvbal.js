@@ -26,7 +26,7 @@
     var p = v.split('|'), a = (D.accounts || []).find(function (x) { return x.id === p[0]; }); if (!a) return false;
     if (p[1]) { var pk = (a.pockets || []).find(function (x) { return x.id === p[1]; }); if (!pk) return false;
       pk.balance = Math.round(((+pk.balance || 0) + amt) * 100) / 100; pk.balance_date = date;
-      D.pocket_log = D.pocket_log || []; D.pocket_log.push({ id: 'pl' + Date.now().toString(36), date: date, ts: new Date().toISOString(), acct_id: a.id, pocket_id: pk.id, balance: pk.balance, note: 'รับเงิน' });
+      D.pocket_log = D.pocket_log || []; D.pocket_log.push({ id: 'pl' + Date.now().toString(36), date: date, ts: new Date().toISOString(), acct_id: a.id, pocket_id: pk.id, balance: pk.balance, note: 'Receive' });
       a.balance = Math.round(a.pockets.reduce(function (s, x) { return s + (+x.balance || 0); }, 0) * 100) / 100; }
     else a.balance = Math.round(((+a.balance || 0) + amt) * 100) / 100;
     a.balance_date = date; try { if (typeof balLogSave === 'function') balLogSave(a); } catch (e) { }
@@ -35,11 +35,11 @@
     var O = opts(); if (!O.length) return;
     var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10080;display:flex;align-items:center;justify-content:center;padding:16px';
     o.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(400px,96vw);box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
-      '<h3 style="margin:0 0 4px;font-size:14px"><i class="fa-solid fa-hand-holding-dollar" style="color:var(--success)"></i> เงินเข้าบัญชีไหน?</h3>' +
-      '<div style="font-size:11px;color:var(--text3);margin-bottom:10px">รับ <b style="color:var(--success)">+฿' + F(amt) + '</b> วันที่ ' + date.split('-').reverse().join('/') + ' → เพิ่ม balance บัญชีที่เลือก</div>' +
+      '<h3 style="margin:0 0 4px;font-size:14px"><i class="fa-solid fa-hand-holding-dollar" style="color:var(--success)"></i> Which account did it go to?</h3>' +
+      '<div style="font-size:11px;color:var(--text3);margin-bottom:10px">Received <b style="color:var(--success)">+฿' + F(amt) + '</b> on ' + date.split('-').reverse().join('/') + ' → adds to the selected account balance</div>' +
       '<select class="sel rb-a" style="width:100%">' + O.map(function (x) { return '<option value="' + E(x.v) + '"' + (x.last ? ' selected' : '') + '>' + E(x.t) + '</option>'; }).join('') + '</select>' +
-      '<div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn btn-ghost rb-no">ไม่อัปเดต balance</button><button class="btn btn-primary rb-yes"><i class="fa-solid fa-check"></i> เพิ่มเข้าบัญชี</button></div>' +
-      '<div style="font-size:9px;color:var(--text3);margin-top:6px">Enter = เพิ่ม · Esc = ข้าม</div></div>';
+      '<div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn btn-ghost rb-no">Don\'t update balance</button><button class="btn btn-primary rb-yes"><i class="fa-solid fa-check"></i> Add to account</button></div>' +
+      '<div style="font-size:9px;color:var(--text3);margin-top:6px">Enter = Add · Esc = Skip</div></div>';
     document.body.appendChild(o);
     var close = function () { o.remove(); };
     var ok = function () { var v = o.querySelector('.rb-a').value; if (apply(v, amt, date)) { D.recv_bal = D.recv_bal || {}; D.recv_bal[key + '|' + date + '|' + amt] = { acct: v, amount: amt, at: new Date().toISOString() };
@@ -55,10 +55,10 @@
     if (o._rb) return; o._rb = 1; var O = opts(); if (!O.length) return;
     var h = o.querySelector('h3'); if (h) h.innerHTML = '<i class="fa-solid fa-hand-holding-dollar" style="color:var(--success)"></i> Received';
     var y = o.querySelector('#pp-yes'); if (y) y.innerHTML = '<i class="fa-solid fa-check"></i> Received';
-    [].slice.call(o.querySelectorAll('label')).forEach(function (l) { l.innerHTML = l.innerHTML.replace('ยอดที่จ่าย', 'ยอดที่รับ').replace('วันที่จ่าย', 'วันที่รับ'); });
+    [].slice.call(o.querySelectorAll('label')).forEach(function (l) { l.innerHTML = l.innerHTML.replace('Amount paid', 'Amount received').replace('Payment date', 'Date received'); });
     var box = document.createElement('div'); box.style.cssText = 'display:flex;flex-direction:column;gap:3px;margin-top:10px';
-    box.innerHTML = '<label style="font-size:10px;color:var(--text3)">เงินเข้าบัญชี (เพิ่ม balance)</label><select id="rb-acct" class="sel" style="width:100%">' +
-      '<option value="">— ไม่อัปเดต balance —</option>' + O.map(function (x) { return '<option value="' + E(x.v) + '"' + (x.last ? ' selected' : '') + '>' + E(x.t) + '</option>'; }).join('') + '</select>';
+    box.innerHTML = '<label style="font-size:10px;color:var(--text3)">Into account (adds balance)</label><select id="rb-acct" class="sel" style="width:100%">' +
+      '<option value="">— don\'t update balance —</option>' + O.map(function (x) { return '<option value="' + E(x.v) + '"' + (x.last ? ' selected' : '') + '>' + E(x.t) + '</option>'; }).join('') + '</select>';
     var err = o.querySelector('#pp-err'); if (err) err.parentNode.insertBefore(box, err);
     var grab = function () { var a = o.querySelector('#pp-amt'), d = o.querySelector('#pp-date'), s = o.querySelector('#rb-acct');
       pend = { key: key, amt: parseFloat(String(a && a.value || '').replace(/,/g, '')) || 0, date: (d && d.value) || iso(), acct: s ? s.value : '' }; };
@@ -69,7 +69,7 @@
     var k = p.key + '|' + p.date + '|' + p.amt; if ((D.recv_bal || {})[k]) return;
     if (apply(p.acct, p.amt, p.date)) { D.recv_bal = D.recv_bal || {}; D.recv_bal[k] = { acct: p.acct, amount: p.amt, at: new Date().toISOString() };
       try { saveD(); } catch (e) { } try { if (typeof simulate === 'function') simulate(); } catch (e) { }
-      if (typeof toast === 'function') toast('💰 +฿' + F(p.amt) + ' เข้าบัญชีแล้ว'); } }
+      if (typeof toast === 'function') toast('💰 +฿' + F(p.amt) + ' added to account'); } }
   // (kept for reference — the separate popup is no longer used)
   function check(key) { var r = (D.bill_payments || {})[key]; if (!r || !isIncome(key)) return;
     var parts = Array.isArray(r.parts) && r.parts.length ? r.parts : [{ date: r.paid_date || iso(), amount: +r.paid_amount || +r.amount || 0 }];

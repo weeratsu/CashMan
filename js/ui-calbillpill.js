@@ -1,7 +1,7 @@
 // ui-calbillpill.js v2 (Nov 27 2026)
 // 1) A charge whose source item is still Status "Planned" is NOT done → billStatus never returns 'auto_paid' for it.
 // 2) Card-linked charge that passed its date WITHOUT a real Pay record = "in the card bill", not paid:
-//    day popup shows "💳 เข้าบิล <card>" instead of "✓ Paid" (no strike-through); Planned → "⏳ Planned".
+//    day popup shows "💳 On card <card>" instead of "✓ Paid" (no strike-through); Planned → "⏳ Planned".
 // v2 fix: the calendar cache is a script-level var (not window.*) → read it via a getter; decide by row text, not o.paid.
 (function () {
   function cache() { try { return (typeof _dashCalCache !== 'undefined') ? _dashCalCache : window._dashCalCache; } catch (e) { return null; } }
@@ -43,7 +43,7 @@
       var pl = planned(o), card = o.card && o.card !== 'Cash/Direct' ? o.card : '';
       if (!pl && !card) return;
       var nm = (typeof window.cardDisplayName === 'function' && window.cardDisplayName(card)) || card;
-      var txt = pl ? '⏳ Planned' : '💳 เข้าบิล ' + nm, fg = pl ? '#b45309' : '#6d28d9', bg = pl ? 'rgba(245,158,11,.18)' : 'rgba(124,58,237,.12)';
+      var txt = pl ? '⏳ Planned' : '💳 On card ' + nm, fg = pl ? '#b45309' : '#6d28d9', bg = pl ? 'rgba(245,158,11,.18)' : 'rgba(124,58,237,.12)';
       var hit = false;
       [].slice.call(row.querySelectorAll('span')).forEach(function (sp) {
         if (!hit && sp.children.length === 0 && /^\s*✓\s*(Paid|paid)/.test(sp.textContent)) { sp.textContent = txt; sp.style.color = fg; sp.style.background = bg; hit = true; }
@@ -64,8 +64,8 @@
       el.classList.remove('cl-done');
       el.style.textDecoration = 'none'; el.style.opacity = '1';
       el.style.color = pl ? 'var(--error)' : '#6d28d9';
-      el.insertAdjacentHTML('afterbegin', pl ? '<span title="Planned — ยังไม่ได้จ่าย">⏳</span> ' : '<span title="เข้าบิลบัตรแล้ว — ยังไม่ได้จ่ายบิล">💳</span> ');
-      el.title = (el.title || '') + (pl ? ' · ⏳ Planned (ยังไม่ได้จ่าย)' : ' · 💳 เข้าบิลบัตร (ยังไม่ได้จ่ายบิล)');
+      el.insertAdjacentHTML('afterbegin', pl ? '<span title="Planned — not paid yet">⏳</span> ' : '<span title="On card statement — statement not paid yet">💳</span> ');
+      el.title = (el.title || '') + (pl ? ' · ⏳ Planned (not paid yet)' : ' · 💳 On card statement (statement not paid yet)');
     });
   }
   setInterval(function () { try { hook(); relabel(); relabelGrid(); if (window._cbpRedraw) { window._cbpRedraw = 0; if (typeof renderDashCalendar === 'function') renderDashCalendar(); } } catch (e) { console.warn('calbillpill', e); } }, 250);
