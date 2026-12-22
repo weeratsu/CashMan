@@ -63,7 +63,7 @@
   // 'due' = paid + upcoming of items that already exist: Active manual installments + dated Planned items
   function committed(it, kind) { return (kind === 'inst' && (!it.status || it.status === 'Active')) || (kind === 'planned' && !!it.date); }
   var MCAT = 'ดูแลรถ / ซ่อม';
-  function mcat(l) { var K = window.VM_KINDS || [], k = K.find(function (x) { return x[0] === l.kind; }); return k ? k[1] : (l.kind ? l.kind : MCAT); }   // maint_log = service, repairs, car wash, tyre air… (not only scheduled service)
+  function mcat(l) { var K = (window.vmAllKinds ? vmAllKinds() : window.VM_KINDS) || [], k = K.find(function (x) { return x[0] === l.kind; }); return k ? k[1] : MCAT; }
   // Dec 1 2026 FIX: respect the same start / Hide Before cutoffs as the Timeline (start_cutoff in unified.js) → 'YYYY-MM' or ''
   function cutoff(it, kind) { var d = '';
     if (kind === 'monthly' && it.start_mode === 'date') d = it.start_date || '';
@@ -72,12 +72,32 @@
     return String(d).slice(0, 7); }
   function collect(v, y) { var rows = [], months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     [['monthly', D.monthly], ['yearly', D.yearly], ['inst', D.installments], ['planned', D.planned]].forEach(function (p) { (p[1] || []).forEach(function (it) {
-      if (!it || it.vehicle_id !== v.id || it.direction === 'income') return; var o = occYear(it, p[0], y), t = 0, cut = cutoff(it, p[0]);
-      for (var m = 1; m <= 12; m++) { if (cut && (y + '-' + ('0' + m).slice(-2)) < cut) continue; if (MODE !== 'proj' && (y + '-' + ('0' + m).slice(-2)) > NOWYM && !(MODE === 'due' && committed(it, p[0]))) continue; var x = o.mo(m) || 0; months[m - 1] += x; t += x; } if (t > 0.005) rows.push({ name: it.name, cat: tn(it.type), amt: t, src: p[0] }); }); });
+      if (!it || it.vehicle_id !== v.id || it.direction === 'income') return; var o = occYear(it, p[0], y), t = 0, cut = cutoff(it, p[0]), _mo = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (var m = 1; m <= 12; m++) { if (cut && (y + '-' + ('0' + m).slice(-2)) < cut) continue; if (MODE !== 'proj' && (y + '-' + ('0' + m).slice(-2)) > NOWYM && !(MODE === 'due' && committed(it, p[0]))) continue; var x = o.mo(m) || 0; months[m - 1] += x; t += x; _mo[m - 1] += x; } if (t > 0.005) rows.push({ name: it.name, cat: tn(it.type), amt: t, src: p[0], mo: _mo, card: (it.card && it.card !== 'Cash/Direct') ? it.card : '' }); }); });
     (v.maint_log || []).forEach(function (l) { if (String(l.date || '').slice(0, 4) !== String(y) || !(+l.cost > 0) || (MODE !== 'proj' && String(l.date) > NOWD)) return; months[+l.date.slice(5, 7) - 1] += +l.cost;
       var _it = (l.items || []).map(function (i) { var x = (v.maint_items || []).find(function (m) { return m.id === i; }); return x ? x.name : null; }).filter(Boolean);
-      rows.push({ name: ((typeof fmtDate === 'function') ? fmtDate(l.date) : l.date) + ' · ' + mcat(l) + ((_it.length || l.extra) ? ' · ' + _it.concat(l.extra ? [l.extra] : []).join(', ') : (l.note ? ' · ' + l.note : '')) + (l.shop ? ' · ' + l.shop : ''), cat: mcat(l), amt: +l.cost, src: 'maint', when: l.date }); });
+      rows.push({ name: ((typeof fmtDate === 'function') ? fmtDate(l.date) : l.date) + ' · ' + mcat(l) + ((_it.length || l.extra) ? ' · ' + _it.concat(l.extra ? [l.extra] : []).join(', ') : (l.note ? ' · ' + l.note : '')) + (l.shop ? ' · ' + l.shop : ''), cat: mcat(l), amt: +l.cost, src: 'maint', when: l.date, mo: (function () { var a = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; a[+l.date.slice(5, 7) - 1] = +l.cost; return a; })(), card: /^card:/.test(l.pay_with || '') ? l.pay_with.slice(5) : '' }); });
     return { rows: rows, months: months, total: rows.reduce(function (s, r) { return s + r.amt; }, 0) }; }
+  // Dec 22 2026: category multi-select (CFS) + include credit-card rows toggle (CC) — applied on top of collect()
+  var CFS = {}, CC = true, FU = true; try { CFS = JSON.parse(localStorage.getItem('cm_vcost_cats') || '{}'); CC = localStorage.getItem('cm_vcost_cc') !== '0'; FU = localStorage.getItem('cm_vcost_fuel') !== '0'; } catch (e) { }
+  function cardNm(id) { var c = (D.cards || []).find(function (x) { return x.id === id || x.name === id; }); return c ? c.name : id; }
+  function stmtPer(cid, date) { var c = (D.cards || []).find(function (x) { return x.id === cid || x.name === cid; }); if (!c || !date) return ''; var sd = +c.statement_day || 0, y = +date.slice(0, 4), m = +date.slice(5, 7), d = +date.slice(8, 10);
+    if (sd && d > sd) { m++; if (m > 12) { m = 1; y++; } } return y + '-' + ('0' + m).slice(-2); }
+  var _collect = collect; collect = function (v, y) { var R = _collect(v, y);
+    // Dec 22 2026: fuel fills from the Fuel tab (v.fuel_log) as category "Fuel" (toggle FU)
+    if (FU) (v.fuel_log || []).forEach(function (f) { if (!f || String(f.date || '').slice(0, 4) !== String(y) || !(+f.amount > 0) || (MODE !== 'proj' && String(f.date) > NOWD)) return; var mo = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; mo[+f.date.slice(5, 7) - 1] = +f.amount;
+      R.rows.push({ name: ((typeof fmtDate === 'function') ? fmtDate(f.date) : f.date) + ' · ⛽ ' + (f.liters ? f.liters + ' L' : '') + (f.price ? ' × ฿' + f.price : '') + (f.station ? ' · ' + f.station : ''), cat: 'Fuel', amt: +f.amount, src: 'fuel', when: f.date, mo: mo, card: '' }); });
+    var _KN = (window.vmAllKinds ? vmAllKinds() : (window.VM_KINDS || [])).map(function (k) { return k[1]; }), sel = Object.keys(CFS).filter(function (k) { return CFS[k] && (_KN.indexOf(k) >= 0 || R.rows.some(function (r) { return r.cat === k; })); });
+    R.allCats = {}; R.rows.forEach(function (r) { R.allCats[r.cat] = 1; if (r.card) r.note = '💳 ' + cardNm(r.card) + (r.when ? ' · statement ' + stmtPer(r.card, r.when) : ' · on card statement'); });
+    // Dec 22 2026 (user): the toggle only applies to Recurring / Installment / Planned items charged to a card — records keyed on the Vehicles page (src 'maint') always count
+    var _cat = function (r) { return !sel.length || CFS[r.cat]; }, _isCC = function (r) { return r.card && r.src !== 'maint'; }; R.hiddenCC = CC ? 0 : R.rows.filter(function (r) { return _cat(r) && _isCC(r); }).length;
+    var rows = R.rows.filter(function (r) { return _cat(r) && (CC || !_isCC(r)); }), months = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    rows.forEach(function (r) { (r.mo || []).forEach(function (x, i) { months[i] += x; }); });
+    return { rows: rows, months: months, total: rows.reduce(function (s, r) { return s + r.amt; }, 0), allCats: R.allCats, hiddenCC: R.hiddenCC }; };
+  window.vcCats = function (k) { if (!k) CFS = {}; else CFS[k] = !CFS[k]; try { localStorage.setItem('cm_vcost_cats', JSON.stringify(CFS)); } catch (e) { } var c = document.getElementById('vcost-card'); if (c) { c._sg = ''; c._qs = ''; } setTimeout(card, 0); };
+  window.vcFU = function (on) { FU = !!on; try { localStorage.setItem('cm_vcost_fuel', on ? '1' : '0'); } catch (e) { } var c = document.getElementById('vcost-card'); if (c) { c._sg = ''; c._qs = ''; } setTimeout(card, 0); };
+  window.vcCC = function (on) { CC = !!on; try { localStorage.setItem('cm_vcost_cc', on ? '1' : '0'); } catch (e) { } var c = document.getElementById('vcost-card'); if (c) { c._sg = ''; c._qs = ''; } setTimeout(card, 0); };
+  window.vcList = function (el) { try { localStorage.setItem('cm_vcost_list', el.open ? '1' : '0'); } catch (e) { } };
   var Y = new Date().getFullYear(), CF = '';   // Y = year or 'all' · CF = category filter ('' = all)
   window.vcYear = function (y) { Y = (y === 'all') ? 'all' : (+y || Y); var c = document.getElementById('vcost-card'); if (c) { c._sg = ''; c._qs = ''; } setTimeout(card, 0); };
   window.vcCat = function (k) { CF = k || ''; var c = document.getElementById('vcost-card'); if (c) { c._sg = ''; c._qs = ''; } setTimeout(card, 0); };
@@ -104,14 +124,14 @@
   function card() {
     var el = document.getElementById('vehicles-content'); if (!el || !window.D || el.offsetParent === null) return; var v = selVeh(); if (!v) return;
     // Dec 1 2026 PERF: cheap signature first — skip all heavy work unless data / car / year / filter changed
-    var c0 = el.querySelector('#vcost-card'), qs = [v.id, Y, CF, MODE, D.last_modified || '', (v.maint_log || []).length].join('|');
+    var c0 = el.querySelector('#vcost-card'), qs = [v.id, Y, CF, MODE, JSON.stringify(CFS), CC, FU, (v.fuel_log || []).length, D.last_modified || '', (v.maint_log || []).length].join('|');
     if (c0 && c0._qs === qs) return;
     var YR = yrRange(v), all = Y === 'all', R, P = null, perYr = {};
-    if (all) { R = { rows: [], months: [], total: 0 }; YR.forEach(function (y) { var c = collect(v, y); c.rows.forEach(function (r) { r.yr = y; R.rows.push(r); }); perYr[y] = c; }); R.total = R.rows.reduce(function (s, r) { return s + r.amt; }, 0); }
+    if (all) { R = { rows: [], months: [], total: 0 }; YR.forEach(function (y) { var c = collect(v, y); c.rows.forEach(function (r) { r.yr = y; R.rows.push(r); }); perYr[y] = c; }); R.total = R.rows.reduce(function (s, r) { return s + r.amt; }, 0); R.allCats = {}; YR.forEach(function (y) { Object.assign(R.allCats, perYr[y].allCats || {}); R.hiddenCC = (R.hiddenCC || 0) + (perYr[y].hiddenCC || 0); }); }
     else { R = collect(v, Y); R.rows.forEach(function (r) { r.yr = Y; }); P = collect(v, Y - 1); }
     var cats0 = {}; R.rows.forEach(function (r) { cats0[r.cat] = 1; }); if (CF && !cats0[CF]) CF = '';
     var FR = CF ? R.rows.filter(function (r) { return r.cat === CF; }) : R.rows, FT = FR.reduce(function (s, r) { return s + r.amt; }, 0); LAST = R.rows;
-    var sg = JSON.stringify([v.id, Y, CF, MODE, R.total, R.rows.length, P && P.total, v.odo]);
+    var sg = JSON.stringify([v.id, Y, CF, MODE, CFS, CC, FU, R.total, R.rows.length, P && P.total, v.odo]);
     var c = el.querySelector('#vcost-card'); if (c && c._sg === sg) { c._qs = qs; return; }
     var byCat = {}; R.rows.forEach(function (r) { byCat[r.cat] = (byCat[r.cat] || 0) + r.amt; });
     var cats = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; }), mx = cats.length ? byCat[cats[0]] : 0;
@@ -130,14 +150,16 @@
         : K('รวมปี ' + Y, '฿' + M(R.total), P.total ? ((R.total >= P.total ? '▲ ' : '▼ ') + '฿' + M(Math.abs(R.total - P.total)) + ' vs ' + (Y - 1)) : '', 'text-error') +
           K('เฉลี่ย/เดือน', '฿' + M(R.total / 12), nowM < 12 ? 'ถึงตอนนี้ ฿' + M(R.months.slice(0, nowM).reduce(function (s, x) { return s + x; }, 0) / nowM) + '/เดือน' : '')) +
       K('ต่อ กม.', km > 0 ? '฿' + M(R.total / km) : '—', km > 0 ? N(km) + ' กม. (จากเลขไมล์เช็คระยะ)' : 'ต้องมีเลขไมล์ ≥ 2 ครั้ง') + '</div>';
-    if (!R.rows.length) h += '<div style="color:var(--text3);font-size:11px;padding:10px;text-align:center">ยังไม่มีค่าใช้จ่ายที่ผูกกับรถคันนี้' + (all ? '' : 'ในปี ' + Y) + ' — เลือก <b>รถ</b> ในป๊อปอัพ Edit ของรายการ Monthly / Yearly / Installments / Planned</div>';
+    h += '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">' + (function () { var _K = (window.vmAllKinds ? vmAllKinds() : (window.VM_KINDS || [])).map(function (k) { return k[1]; }), AC = _K.concat(Object.keys(R.allCats || {}).filter(function (c) { return _K.indexOf(c) < 0; }).sort()), any = AC.some(function (k) { return CFS[k]; }), P2 = function (k, t, on) { return '<button onclick="vcCats(\'' + String(k).replace(/'/g, "\\'") + '\')" style="font-size:11px;padding:3px 10px;border-radius:999px;cursor:pointer;border:1px solid ' + (on ? 'var(--primary)' : 'var(--border)') + ';background:' + (on ? 'color-mix(in srgb,var(--primary) 14%,transparent)' : 'transparent') + ';color:' + (on ? 'var(--primary)' : 'var(--text)') + ';font-weight:' + (on ? 700 : 500) + '">' + (on && k ? '✓ ' : '') + E(t) + '</button>'; };
+          return P2('', 'All categories', !any) + AC.map(function (k) { return P2(k, k, !!CFS[k]); }).join('') + '<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-left:6px;cursor:pointer"><input type="checkbox"' + (CC ? ' checked' : '') + ' onchange="vcCC(this.checked)"> Include credit-card charges' + (R.hiddenCC ? ' <b style="color:#d97706">(' + R.hiddenCC + ' hidden)</b>' : '') + '</label>' + '<label style="font-size:11px;display:inline-flex;gap:4px;align-items:center;margin-left:6px;cursor:pointer"><input type="checkbox"' + (FU ? ' checked' : '') + ' onchange="vcFU(this.checked)"> Include fuel</label>'; })() + '</div>';
+    if (!R.rows.length) h += '<div style="color:var(--text3);font-size:11px;padding:10px;text-align:center">' + (R.hiddenCC ? R.hiddenCC + ' item(s) paid by credit card are hidden — tick <b>Include credit-card charges</b>. ' : (Object.keys(CFS).some(function (k) { return CFS[k]; }) ? 'No items in the selected categories' + (all ? '' : ' for ' + Y) + '.' : 'No costs linked to this car' + (all ? '' : ' in ' + Y) + ' — pick the <b>car</b> in the Edit popup of a Monthly / Yearly / Installment / Planned item, or add a maintenance record.')) + '</div>';
     else {
       h += '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:12px"><div><table class="tbl"><thead><tr><th>หมวด</th><th class="r">ยอด</th><th style="width:35%"></th></tr></thead><tbody>' +
         cats.map(function (k) { return '<tr style="cursor:pointer" title="ดูรายการ" onclick="vcCatPop(\'' + String(k).replace(/'/g, "\\'") + '\')"><td><i class="fa-solid fa-list" style="font-size:9px;color:var(--text3);margin-right:4px"></i>' + E(k) + '</td><td class="r" style="font-family:var(--mono);font-size:10px">฿' + M(byCat[k]) + '</td><td><div style="height:6px;border-radius:3px;background:var(--bg3)"><div style="height:100%;width:' + Math.round(byCat[k] / mx * 100) + '%;background:var(--primary);border-radius:3px"></div></div></td></tr>'; }).join('') +
         '<tr style="font-weight:700;background:var(--bg3)"><td>TOTAL</td><td class="r" style="font-family:var(--mono);font-size:10px">฿' + M(R.total) + '</td><td></td></tr></tbody></table></div>' +
-        '<div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">' + pill('', 'ทุกหมวด') + cats.map(function (k) { return pill(k, k); }).join('') + '</div><div id="vcost-chart" style="height:220px"></div></div></div>' +
-        '<details style="margin-top:8px"><summary style="cursor:pointer;font-size:11px;color:var(--text2)">รายการทั้งหมด (' + FR.length + ')' + (CF ? ' · ' + E(CF) : '') + '</summary><table class="tbl" style="margin-top:6px"><thead><tr>' + (all ? '<th>ปี</th>' : '') + '<th>รายการ</th><th>หมวด</th><th class="r">ยอด</th></tr></thead><tbody>' +
-        FR.slice().sort(function (a, b) { return (b.yr - a.yr) || (b.amt - a.amt); }).map(function (r) { return '<tr>' + (all ? '<td style="font-size:10px">' + r.yr + '</td>' : '') + '<td>' + E(r.name) + '</td><td style="font-size:10px">' + E(r.cat) + '</td><td class="r" style="font-family:var(--mono);font-size:10px">฿' + M(r.amt) + '</td></tr>'; }).join('') + '</tbody></table></details>';
+        '<div><div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">' + '' + '</div><div id="vcost-chart" style="height:220px"></div></div></div>' +
+        '<details ontoggle="vcList(this)" style="margin-top:8px"' + ((function () { try { return localStorage.getItem('cm_vcost_list') !== '0'; } catch (e) { return true; } })() ? ' open' : '') + '><summary style="cursor:pointer;font-size:11px;color:var(--text2)">รายการทั้งหมด (' + FR.length + ')' + (CF ? ' · ' + E(CF) : '') + '</summary><table class="tbl" style="margin-top:6px"><thead><tr>' + (all ? '<th>ปี</th>' : '') + '<th>รายการ</th><th>หมวด</th><th class="r">ยอด</th></tr></thead><tbody>' +
+        FR.slice().sort(function (a, b) { var da = a.when || (a.yr + '-99'), db = b.when || (b.yr + '-99'); return String(db).localeCompare(String(da)) || String(a.cat).localeCompare(String(b.cat)) || (b.amt - a.amt); }).map(function (r) { return '<tr>' + (all ? '<td style="font-size:10px">' + r.yr + '</td>' : '') + '<td>' + E(r.name) + (r.note ? '<div style="font-size:9px;color:#7c3aed">' + E(r.note) + '</div>' : '') + '</td><td style="font-size:10px">' + E(r.cat) + '</td><td class="r" style="font-family:var(--mono);font-size:10px">฿' + M(r.amt) + '</td></tr>'; }).join('') + '</tbody></table></details>';
     }
     var d = document.createElement('div'); d.id = 'vcost-card'; d.className = 'card'; d.style.marginTop = '10px'; d.innerHTML = h; d._sg = sg; d._qs = qs;
     if (c) { d.style.display = c.style.display; c.replaceWith(d); } else { var mc = el.querySelector('#vm-card'); if (mc && mc.nextSibling) el.insertBefore(d, mc.nextSibling); else el.appendChild(d); }
@@ -153,6 +175,6 @@
         xAxis: { categories: cfg.cats }, yAxis: { title: { text: null } }, tooltip: { valuePrefix: '฿', valueDecimals: 2 },
         series: [{ name: CF || (all ? 'ทุกหมวด' : String(Y)), data: cfg.data.map(function (val, i) { var fut = all ? (+cfg.cats[i] > +NOWYM.slice(0, 4)) : ((Y + '-' + ('0' + (i + 1)).slice(-2)) > NOWYM); return { y: val, color: !fut ? '#2563eb' : (MODE === 'due' ? '#60a5fa' : '#bfdbfe') }; }), color: '#2563eb' }] }); } catch (e) { } }
   }
-  setInterval(function () { try { inject(); } catch (e) { console.warn('vehcost inject', e); } try { card(); } catch (e) { console.warn('vehcost card', e); } }, 800);
+  setInterval(function () { try { inject(); } catch (e) { console.warn('vehcost inject', e); } try { card(); } catch (e) { console.warn('vehcost card', e); } }, 1500);
   window.vcCollect = collect;
 })();

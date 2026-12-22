@@ -36,8 +36,10 @@
   // ---- Dec 1 2026: shop master (id-based) + paid-with (card / account / cash, by id) ----
   // Dec 1 2026 (user): record type → sub-category in the vehicle cost summary (id stored, label shown)
   var KINDS = [['service', 'เช็คระยะ'], ['repair', 'ซ่อม'], ['wash', 'ล้างรถ'], ['tire', 'ยาง / เติมลม'], ['other', 'อื่น ๆ']];
-  window.VM_KINDS = KINDS;
-  function kindName(k) { var x = KINDS.find(function (z) { return z[0] === (k || 'service'); }); return x ? x[1] : (k || ''); }
+  // Dec 22 2026: user-added types (D.vm_kinds = [[id,label]]) appended after the defaults
+  function allKinds() { var X = (window.D && Array.isArray(D.vm_kinds)) ? D.vm_kinds : []; return KINDS.concat(X.filter(function (x) { return x && !KINDS.some(function (k) { return k[0] === x[0]; }); })); }
+  window.VM_KINDS = KINDS; window.vmAllKinds = allKinds;
+  function kindName(k) { var x = allKinds().find(function (z) { return z[0] === (k || 'service'); }); return x ? x[1] : (k || ''); }
   function shops() { if (!Array.isArray(D.vm_shops)) D.vm_shops = []; if (!D._vmShopMig) { D._vmShopMig = 1;   // one-time: old free-text shops → master list
       ((D.vehicles) || []).forEach(function (v) { (v.maint_log || []).forEach(function (l) { if (l.shop && !l.shop_id) l.shop_id = shopPick(l.shop); }); }); }
     return D.vm_shops; }
@@ -131,30 +133,59 @@
     var m = /vhEdit\('([^']+)'\)/.exec(b.getAttribute('onclick')); var v = m && veh(m[1]); if (!v) return;
     var c = el.querySelector('#vm-card');
     if (c && c.getAttribute('data-vid') === v.id && c._sig === sig(v)) return;
-    var d = document.createElement('div'); d.innerHTML = card(v); var n = d.firstChild; n._sig = sig(v);
+    var d = document.createElement('div'); d.innerHTML = card(v); var n = d.firstElementChild || d.firstChild; if (!n) return; n._sig = sig(v);   // Dec 22 2026: firstChild could be a text node → _sig never matched → card rebuilt every 600 ms (page felt slow)
     if (c) c.replaceWith(n); else el.appendChild(n);
   }
   function sig(v) { return JSON.stringify([v.odo, v.maint_items, v.maint_log]); }
 
   // ---------- popups (UI standard: Cancel left / ✓ Save right, Enter/Esc) ----------
+  // after Manage items (stacked) → rebuild the checkbox list in the open log popup, keep ticks
+  function refreshItemsInLog() { var lo = document.getElementById('vm-ov'); if (!lo) return; var a = lo.querySelector('#vm-it-add'); if (!a) return; var box = a.parentNode;
+    var m = /vmItQuick\('([^']+)'\)/.exec(a.getAttribute('onclick') || ''), v = m && veh(m[1]); if (!v) return;
+    var on = {}; box.querySelectorAll('.vm-it:checked').forEach(function (x) { on[x.value] = 1; }); box.querySelectorAll('label').forEach(function (x) { if (x.querySelector('.vm-it')) x.remove(); });
+    items(v).forEach(function (it) { a.insertAdjacentHTML('beforebegin', '<label style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="vm-it" value="' + it.id + '"' + (on[it.id] ? ' checked' : '') + '> ' + E(it.name) + '</label>'); }); }
   function pop(title, body, onSave, wide) {
-    var o = document.getElementById('vm-ov'); if (o) o.remove();
-    o = document.createElement('div'); o.id = 'vm-ov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px';
+    // Dec 22 2026: window._vmStack = open on top of the current popup (e.g. Manage items from the log) instead of replacing it
+    var stack = window._vmStack && document.getElementById('vm-ov'); window._vmStack = 0; var o = stack ? null : document.getElementById('vm-ov'); if (o) o.remove();
+    o = document.createElement('div'); o.id = stack ? 'vm-ov2' : 'vm-ov'; o.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10040;display:flex;align-items:center;justify-content:center;padding:16px';
     var dn = null; o.addEventListener('mousedown', function (e) { dn = e.target; }); o.addEventListener('mouseup', function (e) { if (dn === o && e.target === o) o.remove(); dn = null; });
     o.innerHTML = '<div style="background:var(--bg2,#fff);color:var(--text);border-radius:10px;padding:16px 18px;width:min(' + (wide || 520) + 'px,96vw);max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
       '<h3 style="margin:0 0 12px;font-size:14px">' + title + '</h3>' + body + '<div id="vm-err" style="color:var(--error);font-size:10px;min-height:14px"></div>' +
       '<div style="display:flex;justify-content:space-between;margin-top:6px"><button class="btn btn-ghost" id="vm-no">Cancel</button><button class="btn btn-primary" id="vm-yes"><i class="fa-solid fa-check"></i> Save</button></div>' +
       '<div style="font-size:9px;color:var(--text3);margin-top:6px">Enter = Save · Esc = Cancel</div></div>';
     document.body.appendChild(o);
-    var ok = function () { var e = onSave(); if (e) { document.getElementById('vm-err').textContent = e; return; } o.remove(); };
-    document.getElementById('vm-no').onclick = function () { o.remove(); };
-    document.getElementById('vm-yes').onclick = ok;
-    o.addEventListener('keydown', function (e) { if (e.key === 'Escape') o.remove(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); ok(); } });
+    var ok = function () { var e = onSave(); if (e) { o.querySelector('#vm-err').textContent = e; return; } o.remove(); if (stack) refreshItemsInLog(); };
+    o.querySelector('#vm-no').onclick = function () { o.remove(); };
+    o.querySelector('#vm-yes').onclick = ok; if (stack) o.style.zIndex = 10050;
+    o.addEventListener('keydown', function (e) { if (stack) e.stopPropagation(); if (e.key === 'Escape') o.remove(); if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); ok(); } });
     setTimeout(function () { var f = o.querySelector('input,select'); if (f) f.focus(); }, 30);
   }
   function fld(lbl, html) { return '<div style="display:flex;flex-direction:column;gap:3px"><label style="font-size:10px;color:var(--text3)">' + lbl + '</label>' + html + '</div>'; }
   function g(i) { var e = document.getElementById(i); return e ? e.value : ''; }
 
+
+  // Dec 22 2026: add a maintenance item right from the log popup (themed inline input — no native prompt)
+
+  window.vmKindQuick = function (sel) { var prev = sel._prev || 'service'; sel.value = prev; if (document.getElementById('vm-kd-new')) return;
+    sel.insertAdjacentHTML('afterend', '<span id="vm-kd-new" style="display:flex;gap:4px;align-items:center;margin-top:4px"><input class="inp" id="vm-kd-nm" placeholder="Type name" style="flex:1;font-size:11px;height:28px"><button class="btn btn-ghost" id="vm-kd-x" style="font-size:11px;padding:2px 8px">Cancel</button><button class="btn btn-primary" id="vm-kd-ok" style="font-size:11px;padding:2px 8px">✓ Add</button></span>');
+    var nm = document.getElementById('vm-kd-nm'); nm.focus(); var done = function () { var w = document.getElementById('vm-kd-new'); if (w) w.remove(); };
+    var ok = function () { var n = nm.value.trim(); if (!n) { nm.focus(); return; } var ex = allKinds().find(function (k) { return String(k[1]).trim().toLowerCase() === n.toLowerCase(); }), kid;
+      if (ex) kid = ex[0]; else { if (!Array.isArray(D.vm_kinds)) D.vm_kinds = []; kid = 'k' + Date.now().toString(36); D.vm_kinds.push([kid, n]); try { saveD(); } catch (e) { }
+        var o = document.createElement('option'); o.value = kid; o.textContent = n; sel.insertBefore(o, sel.querySelector('option[value="__add"]')); }
+      sel.value = kid; sel._prev = kid; done(); };
+    document.getElementById('vm-kd-ok').onclick = function (e) { e.preventDefault(); ok(); }; document.getElementById('vm-kd-x').onclick = function (e) { e.preventDefault(); done(); };
+    document.getElementById('vm-kd-new').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); } }, true); };
+  document.addEventListener('focusin', function (e) { if (e.target && e.target.id === 'vm-kind' && e.target.value !== '__add') e.target._prev = e.target.value; });
+  window.vmItQuick = function (vid) { var v = veh(vid), a = document.getElementById('vm-it-add'); if (!v || !a || document.getElementById('vm-it-new')) return;
+    a.insertAdjacentHTML('beforebegin', '<span id="vm-it-new" style="display:inline-flex;gap:4px;align-items:center"><input class="inp" id="vm-it-nm" placeholder="Item name" style="width:150px;font-size:11px;height:28px"><input class="inp" id="vm-it-km" type="number" placeholder="km" style="width:70px;font-size:11px;height:28px"><input class="inp" id="vm-it-mo" type="number" placeholder="months" style="width:70px;font-size:11px;height:28px"><button class="btn btn-ghost" id="vm-it-x" style="font-size:11px;padding:2px 8px">Cancel</button><button class="btn btn-primary" id="vm-it-ok" style="font-size:11px;padding:2px 8px">✓ Add</button></span>');
+    a.style.display = 'none'; var nm = document.getElementById('vm-it-nm'); nm.focus();
+    var done = function () { var w = document.getElementById('vm-it-new'); if (w) w.remove(); a.style.display = ''; };
+    var ok = function () { var n = nm.value.trim(); if (!n) { nm.focus(); return; } var IT = items(v), ex = IT.find(function (x) { return String(x.name).trim().toLowerCase() === n.toLowerCase(); });
+      var it = ex || { id: id('mi'), name: n, km: +document.getElementById('vm-it-km').value || 0, months: +document.getElementById('vm-it-mo').value || 0 }; if (!ex) { IT.push(it); (window._vmPendIt = window._vmPendIt || []).push(it); }
+      done(); var box = a.parentNode, cb = box.querySelector('.vm-it[value="' + it.id + '"]');
+      if (!cb) { a.insertAdjacentHTML('beforebegin', '<label style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="vm-it" value="' + it.id + '" checked> ' + E(it.name) + '</label>'); } else cb.checked = true; };
+    document.getElementById('vm-it-ok').onclick = function (e) { e.preventDefault(); ok(); }; document.getElementById('vm-it-x').onclick = function (e) { e.preventDefault(); done(); };
+    document.getElementById('vm-it-new').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); ok(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); } }, true); };
   window.vmLog = function (vid, lid) {
     var v = veh(vid); if (!v) return; var IT = items(v), l = logs(v).find(function (x) { return x.id === lid; }) || { date: today(), odo: v.odo || '', items: [], files: [] };
     var body = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
@@ -163,9 +194,9 @@
       fld('ร้าน / ศูนย์ <a href="#" onclick="vmShops();return false" title="จัดการรายชื่อร้าน" style="margin-left:4px"><i class="fa-solid fa-gear"></i></a>', shopInput(l)) +
       fld('ค่าใช้จ่าย (฿)', '<div style="display:flex;gap:6px"><input id="vm-cost" class="inp" style="flex:1" inputmode="decimal" placeholder="พิมพ์ 1200+350+80 ได้" value="' + (l.cost ? (+l.cost).toFixed(2) : '') + '" onblur="vmCalcFix(this)"><button type="button" class="btn btn-ghost" title="เครื่องคิดเลข รวมหลายบิล" onclick="vmCalc()"><i class="fa-solid fa-calculator"></i></button></div>') +
       fld('จ่ายด้วย', '<select id="vm-pay" class="sel" style="width:100%">' + payOpts(l.pay_with || '') + '</select>') +
-      fld('ประเภท', '<select id="vm-kind" class="sel" style="width:100%">' + KINDS.map(function (k) { return '<option value="' + k[0] + '"' + ((l.kind || 'service') === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select>') + '</div>' +
+      fld('ประเภท', '<select id="vm-kind" class="sel" style="width:100%" onchange="if(this.value===\'__add\')vmKindQuick(this)">' + allKinds().map(function (k) { return '<option value="' + k[0] + '"' + ((l.kind || 'service') === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '<option value="__add">+ Add type…</option></select>') + '</div>' +
       '<div style="margin-top:10px">' + fld('รายการที่ทำ (เลือกได้หลายข้อ)', '<div style="display:flex;flex-wrap:wrap;gap:6px 14px;padding:6px 0">' +
-        IT.map(function (it) { return '<label style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="vm-it" value="' + it.id + '"' + ((l.items || []).indexOf(it.id) >= 0 ? ' checked' : '') + '> ' + E(it.name) + '</label>'; }).join('') + '</div>') + '</div>' +
+        IT.map(function (it) { return '<label style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" class="vm-it" value="' + it.id + '"' + ((l.items || []).indexOf(it.id) >= 0 ? ' checked' : '') + '> ' + E(it.name) + '</label>'; }).join('') + '<a href="#" id="vm-it-add" onclick="vmItQuick(\'' + E(vid) + '\');return false" style="font-size:11px;align-self:center">+ Add item</a><a href="#" onclick="window._vmStack=1;vmItems(\'' + E(vid) + '\');return false" title="Manage items (name / km / months)" style="font-size:11px;align-self:center">⚙️ Manage items</a></div>') + '</div>' +
       '<div style="margin-top:6px">' + fld('ไฟล์ใบเสร็จ', '<div style="display:flex;gap:8px;align-items:flex-start"><textarea id="vm-files" class="inp" rows="2" style="flex:1;font-size:10px" placeholder="กด Browse เลือกได้หลายไฟล์">' + E((l.files || []).join('\n')) + '</textarea>' +
         '<label class="btn btn-ghost" style="font-size:11px;cursor:pointer"><i class="fa-solid fa-folder-open"></i> Browse<input type="file" multiple style="display:none" onchange="vmPicked(this,\'' + v.id + '\')"></label></div>' +
         '<div id="vm-dir" style="font-size:9px;color:var(--text3)">📁 ' + ROOT + '\\' + E(v.folder || v.plate || v.name || '') + '\\Maintenance</div>') + '</div>' +
@@ -175,11 +206,14 @@
       var d = g('vm-date'), odo = parseFloat(String(g('vm-odo')).replace(/,/g, '')) || 0, its = [].slice.call(document.querySelectorAll('.vm-it:checked')).map(function (x) { return x.value; });
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'เลือกวันที่';
       if (!its.length && !g('vm-extra').trim() && (g('vm-kind') || 'service') === 'service') return 'เลือกรายการที่ทำอย่างน้อย 1 ข้อ';   // only "เช็คระยะ" needs items
+      // Dec 22 2026: re-read the vehicle — a sync after quick-add may have replaced D (old object → save lost)
+      v = veh(vid) || v; var _l2 = lid && logs(v).find(function (x) { return x.id === lid; }); if (lid && _l2) l = _l2;
       var rec = lid ? l : { id: id('ml') };
       var sid = shopPick(g('vm-shop'));   // Dec 1 2026: shop by id (new name → added to master list)
       rec.date = d; rec.odo = odo || ''; rec.shop_id = sid; rec.shop = sid ? shopName(sid) : ''; rec.cost = calcEval(g('vm-cost')) || parseFloat(String(g('vm-cost')).replace(/,/g, '')) || 0;
       rec.pay_with = g('vm-pay') || ''; rec.kind = g('vm-kind') || 'service';
       rec.items = its; rec.extra = g('vm-extra').trim(); rec.note = g('vm-note').trim(); rec.files = g('vm-files').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      (window._vmPendIt || []).forEach(function (it) { var I2 = items(v); if (!I2.some(function (x) { return x.id === it.id; })) I2.push(it); }); window._vmPendIt = [];
       if (!lid) logs(v).push(rec);
       if (odo > (+v.odo || 0)) { v.odo = odo; v.odo_date = d; }
       save(); if (typeof toast === 'function') toast('✅ บันทึกงานรถแล้ว'); return '';
@@ -204,8 +238,8 @@
       '<div style="font-size:10px;color:var(--text3);margin-bottom:6px">ครบกำหนดเมื่อถึง กม. <b>หรือ</b> เวลา อย่างใดอย่างหนึ่งก่อน · เว้นว่าง = ไม่ใช้เงื่อนไขนั้น</div>' +
       '<table class="tbl"><thead><tr><th>รายการ</th><th>ทุก (กม.)</th><th>ทุก (เดือน)</th><th></th></tr></thead><tbody id="vmi-body">' + rowsH() + '</tbody></table>' +
       '<button class="btn btn-ghost" style="font-size:11px;margin-top:6px" onclick="vmItemAdd()"><i class="fa-solid fa-plus"></i> เพิ่มรายการ</button>',
-      function () { read(); if (tmp.some(function (x) { return !String(x.name).trim(); })) return 'ใส่ชื่อรายการให้ครบ'; if (tmp.some(function (x) { return !(x.km > 0) && !(x.months > 0); })) return 'ทุกรายการต้องมี กม. หรือ เดือน อย่างน้อย 1 อย่าง';
-        v.maint_items = tmp; save(); return ''; }, 560);
+      function () { read(); if (tmp.some(function (x) { return !String(x.name).trim(); })) return 'ใส่ชื่อรายการให้ครบ';
+        v = veh(vid) || v; v.maint_items = tmp; save(); return ''; }, 560);   // Dec 22 2026: km/months optional (0 = no schedule, e.g. one-off parts)
   };
   window.vmPicked = async function (el, vid) {
     var fs = el && el.files ? [].slice.call(el.files) : []; el.value = ''; if (!fs.length) return;
