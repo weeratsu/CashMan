@@ -88,7 +88,7 @@ function bankSum(){
           brk+
           '</div>';}).join('');
     nav.appendChild(d);
-  }catch(e){console.warn('cbview bank:',e);}
+  }catch(e){if(!bankSum._e){bankSum._e=1;console.error('cbview bank:',e);}}
 }
 // ---- step 3: group card boxes by bank (framed) + filters (only with amount / only active) ----
 function opt(k,d){try{var v=localStorage.getItem(k);return v===null?d:v;}catch(e){return d;}}
@@ -118,13 +118,21 @@ function group(){
       box.style.display=show?'':'none';
       var dm=/deadline\s+(\d+)\w*\s+([A-Z][a-z]{2})/.exec(h.textContent||''),dl=9999;
       if(dm){var mi=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(dm[2]);if(mi>=0)dl=((mi-_cbMonth+12)%12)*40+(+dm[1]);}
-      items.push({box:box,bank:bk||'Other',code:c.bank,amt:amt,dl:dl,paid:window.cbvIsPaid(h),show:show});
+      // Dec 22 2026: order by PLANNED PAY date ("Planned pay 26th Dec")
+      var pm2=/Planned pay\s+(\d+)\w*\s+([A-Z][a-z]{2})(?:\s+(\d{4}))?/.exec(h.textContent||''),pp=9999;
+      if(pm2){var mi2=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(pm2[2]);if(mi2>=0)pp=((mi2-_cbMonth+12)%12)*40+(+pm2[1]);}
+      items.push({box:box,bank:bk||'Other',code:c.bank,amt:amt,dl:dl,pp:pp,paid:window.cbvIsPaid(h),show:show});
     }
+    // Dec 22 2026: not grouped → flat list: unpaid by Planned pay, then paid by Planned pay
+    if(!fG&&items.length>1){var par=items[0].box.parentNode;if(items.every(function(x){return x.box.parentNode===par;})){
+      var anchor=items[items.length-1].box.nextSibling;
+      items.map(function(x,i){return {x:x,i:i};}).sort(function(a,b){return (a.x.paid?1:0)-(b.x.paid?1:0)||a.x.pp-b.x.pp||a.i-b.i;})
+        .forEach(function(o){par.insertBefore(o.x.box,anchor);});}}
     if(!fG||!items.length)return;
     var order=[];items.forEach(function(x){if(order.indexOf(x.bank)<0)order.push(x.bank);});
     var info={};order.forEach(function(bk){var v=items.filter(function(x){return x.bank===bk&&x.show;});
-      info[bk]={due:v.reduce(function(a,x){return a+(x.paid?0:x.amt);},0),dl:v.filter(function(x){return !x.paid&&x.amt>0.005;}).reduce(function(a,x){return Math.min(a,x.dl);},9999)};});
-    order.sort(function(a,b){var za=info[a].due>0.005?0:1,zb=info[b].due>0.005?0:1;return za-zb||info[a].dl-info[b].dl||a.localeCompare(b);});
+      info[bk]={due:v.reduce(function(a,x){return a+(x.paid?0:x.amt);},0),dl:v.filter(function(x){return !x.paid&&x.amt>0.005;}).reduce(function(a,x){return Math.min(a,x.dl);},9999),pp:v.filter(function(x){return !x.paid&&x.amt>0.005;}).reduce(function(a,x){return Math.min(a,x.pp);},9999)};});
+    order.sort(function(a,b){var za=info[a].due>0.005?0:1,zb=info[b].due>0.005?0:1;return za-zb||info[a].pp-info[b].pp||info[a].dl-info[b].dl||a.localeCompare(b);});
     var fm=function(v){return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});};
     var wrap=document.createElement('div');wrap.className='cbv-wrap';items[0].box.parentNode.insertBefore(wrap,items[0].box);
     var COL=['#2563eb','#16a34a','#ea580c','#9333ea','#0891b2','#db2777','#ca8a04','#475569'];
@@ -143,7 +151,7 @@ function group(){
         '<span style="font-size:11px">To pay: <span style="font-family:var(--mono);color:'+(due>0.005?'var(--error)':'var(--success)')+'">\u0e3f'+fm(due)+'</span></span></div>';
       wrap.appendChild(g);
       // Nov 10 2026: paid cards sink to the bottom of their bank frame (stable: keeps original order otherwise)
-      mem.map(function(x,i){return {x:x,i:i};}).sort(function(a,b){return (a.x.paid?1:0)-(b.x.paid?1:0)||a.i-b.i;})
+      mem.map(function(x,i){return {x:x,i:i};}).sort(function(a,b){return (a.x.paid?1:0)-(b.x.paid?1:0)||a.x.pp-b.x.pp||a.i-b.i;})
         .forEach(function(o){g.appendChild(o.x.box);});
     });
   }catch(e){console.warn('cbview group:',e);}
@@ -216,7 +224,8 @@ function paidWatch(){
     if(stamp._sig!==s){stamp._sig=s;renderCardBills();}
   }catch(e){console.warn('cbview paidWatch:',e);}
 }
-setInterval(function(){add();bankSum();group();pdfIcons();missAlert();paidWatch();},500);
+// Dec 22 2026: each step isolated + errors shown as red errors (one bad step no longer stops the others)
+setInterval(function(){[add,bankSum,group,pdfIcons,missAlert,paidWatch].forEach(function(f){try{f();}catch(e){if(!f._err){f._err=1;console.error('cbview '+(f.name||'step')+':',e);}}});},500);
 // Nov 23 2026: click "บิล n ใบ" in TRANSFER BY BANK → scroll to that bank's frame (needs Group by bank)
 window.cbvGoBank=function(bk){try{
   var t=[].slice.call(document.querySelectorAll('[data-cbbank]')).filter(function(x){return x.getAttribute('data-cbbank')===bk;})[0];
