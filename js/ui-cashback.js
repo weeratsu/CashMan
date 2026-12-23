@@ -39,6 +39,17 @@
     if (isInst(tr) && !(cb && cb.inst)) return false;   // installments: off by default unless card setting allows
     return !mo[mk2(tr)];
   }
+
+  // Dec 23 2026: cashback for one card statement from the DATA (same rules as the ✓ column) — used by Card Summary's Cashback column
+  window.cbPeriod = function (cardName, period, txns) { var c = card(cardName), cb = c && c.cashback, pct = cb ? +cb.pct || 0 : 0; if (!pct) return null;
+    var off = (window.D && D.cashback_off) || {}, mo = (window.D && D.cashback_merchant_off) || {}, T = txns || [];
+    var rev = []; T.forEach(function (t) { var a = +t.amount || 0; if (a < 0 && /reversal.*install|installment.*reversal|แปลง.*ผ่อน/i.test(t.desc || '')) rev.push(Math.round(-a * 100)); });
+    var base = 0; T.forEach(function (t) { var a = +t.amount || 0, k = String(t.kind || '').toLowerCase(), d = String(t.desc || ''); if (!(a > 0) || /payment|fee|interest|vat|adjust/.test(k) || /ดอกเบี้ย|ค่าธรรมเนียม|INTEREST|FEE|VAT\b/i.test(d)) return;
+      var inst = /install/i.test(k) || /\(\d{1,3}\/\d{1,3}\)/.test(d + ' ' + (t.installment_seq ? '(' + t.installment_seq + ')' : '')), tk = [t.last4 || t.card_id || t.card, t.period, t.txn_date, t.amount, t.desc].join('|');
+      var cv = !inst && rev.indexOf(Math.round(a * 100)) >= 0; if (cv) rev.splice(rev.indexOf(Math.round(a * 100)), 1);
+      var on = Object.prototype.hasOwnProperty.call(off, tk) ? !off[tk] : (cv ? false : (inst && !(cb && cb.inst)) ? false : !mo[(inst ? 'I:' : '') + mkey(d)]);
+      if (on) base += a; });
+    var raw = base * pct / 100, cap = +cb.cap > 0 ? +cb.cap : 0; return { amt: cap ? Math.min(raw, cap) : raw, base: base, pct: pct, cap: cap, capped: cap && raw > cap }; };
   window.cbToggleTxn = function (el) {
     var tr = el.closest('tr'), tk = tr.getAttribute('data-tk');
     D.cashback_off = D.cashback_off || {}; D.cashback_merchant_off = D.cashback_merchant_off || {};

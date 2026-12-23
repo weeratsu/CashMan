@@ -182,7 +182,12 @@
         // table
         h+='<table class="tbl" style="font-size:11px;width:100%">';
         h+='<thead><tr><th style="text-align:left">งวด</th><th style="text-align:left">statement</th>'+
-           '<th style="text-align:right">ยกมา</th><th style="text-align:right">รูดใหม่</th><th style="text-align:right">บิลรวม</th><th style="text-align:right">จ่าย</th><th style="text-align:right">ค้าง</th><th>สถานะ</th></tr></thead><tbody>';
+           '<th style="text-align:right">ยกมา</th><th style="text-align:right">รูดใหม่</th><th style="text-align:right">บิลรวม</th><th style="text-align:right">จ่าย</th><th style="text-align:right">ค้าง</th><th style="text-align:right" title="Cashback for this statement (from the ✓ ticks in the transactions)">💰 Cashback</th><th>สถานะ</th></tr></thead><tbody>';
+        // Dec 23 2026: ACTUAL cashback = credit lines on the statement (CB…, CASH REBATE, SPECIAL DISCOUNT, CASHBACK, เงินคืน); estimate from % only when none
+        var _CBRX=/^\s*CB|CASH\s*BACK|CASH\s*REBATE|REBATE|SPECIAL DISCOUNT|DISCOUNT OF|\u0e40\u0e07\u0e34\u0e19\u0e04\u0e37\u0e19|\u0e04\u0e37\u0e19\u0e40\u0e07\u0e34\u0e19/i;
+        var _cbOf=function(per){ try{ var T=_csTxns().filter(function(t){ return _csNameRaw(t.card,t.last4)===card && t.period===per; }), L=T.filter(function(t){ return _n(t.amount)<0 && _CBRX.test(String(t.desc||'')); });
+            if(L.length) return { amt:L.reduce(function(s,t){ return s-_n(t.amount); },0), real:1, items:L.map(function(t){ return String(t.desc||'')+' '+_f(-_n(t.amount)); }) };
+            var e=window.cbPeriod?cbPeriod(card,per,T):null; if(e) e.est=1; return e; }catch(e){ return null; } }, _cbOn=true;
         // v6 (user Oct 15 2026): real columns. ยกมา(carried) = PREVIOUS period's (บิลรวม - จ่าย) = the
         // amount that was still outstanding and rolled into this cycle. รูดใหม่(new charges this cycle) =
         // txn_total + installment_total. บิลรวม(total billed) = amount_due = carried + new - discounts.
@@ -195,12 +200,12 @@
           var _yr=String(b.period||'').slice(0,4), _yk=card+'||'+_yr;
           if(_yr!==_lastYr){ _lastYr=_yr;
             var _yrRows=rows.filter(function(x){return String(x.period||'').slice(0,4)===_yr;});
-            var _ys=0,_yp=0; _yrRows.forEach(function(x){ _ys+=_n(x.amount_due); _yp+=_csPaid(card,x.period,x).paid_total; });
+            var _ys=0,_yp=0,_yc=0; _yrRows.forEach(function(x){ _ys+=_n(x.amount_due); _yp+=_csPaid(card,x.period,x).paid_total; var _c=_cbOf(x.period); if(_c) _yc+=_c.amt; });
             var _yo=_csIsYrOpen(_yk);
             h+='<tr style="cursor:pointer;background:var(--bg3,#f1f5f9)" onclick="cardSummaryYear(\''+_esc(_yk).replace(/'/g,"\\'")+'\')">'+
                '<td colspan="4" style="font-weight:700">'+(_yo?'\u25be ':'\u25b8 ')+_yr+' <span style="font-weight:400;color:var(--text3);font-size:10px">('+_yrRows.length+' \u0e07\u0e27\u0e14)</span></td>'+
                '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">'+_f(_ys)+'</td>'+
-               '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">'+_f(_yp)+'</td><td colspan="2"></td></tr>';
+               '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700">'+_f(_yp)+'</td><td></td><td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:var(--success,#16a34a)">'+(_yc>0.005?_f(_yc):'')+'</td><td></td></tr>';
           }
           if(!_csIsYrOpen(_yk)) return;
           var key=card+'||'+b.period;
@@ -228,9 +233,10 @@
              '<td style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600">'+_f(b.amount_due)+'</td>'+
              '<td style="text-align:right;font-variant-numeric:tabular-nums">'+_f(paidT)+'</td>'+
              '<td style="text-align:right;font-variant-numeric:tabular-nums;color:'+(rem>0.005?'var(--error,#dc2626)':'inherit')+'">'+_f(rem)+'</td>'+
+             (function(){ var _c=_cbOf(b.period); return '<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--success,#16a34a)" title="'+_esc(_c?(_c.real?_c.items.join(' · '):('Estimate: ฿'+_f(_c.base)+' × '+_c.pct+'%'+(_c.cap?' · cap ฿'+_f(_c.cap):''))):'No cashback line on this statement')+'">'+(_c?(_c.est?'<i style="opacity:.7">≈'+_f(_c.amt)+'</i>':_f(_c.amt)):'<span style="color:var(--text3)">—</span>')+'</td>'; })()+
              '<td style="white-space:nowrap">'+st+'</td></tr>';
           if(open){
-            h+='<tr><td colspan="8" style="background:var(--bg2,#fafafa);padding:0 10px">'+_csTxnRows(card,b.period)+'</td></tr>';
+            h+='<tr><td colspan="9" style="background:var(--bg2,#fafafa);padding:0 10px">'+_csTxnRows(card,b.period)+'</td></tr>';
           }
         });
         h+='</tbody></table></div>';
