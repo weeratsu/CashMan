@@ -8,6 +8,7 @@
  *    (amount/date from LoanMan; less than due → partial). Balance is NOT added to any account (unknown where it went).
  * Connection: LegacyMan's config (window.LM_SOURCES.loanman {endpoint, token}) or D.ext_cfg.lm; write uses CM_TOKEN from Code.gs.
  */
+/* Dec 23 2026: auto sync both ways DISABLED (user) — set window.LM_AUTO_SYNC=true to re-enable. Link box stays for reference only. */
 (function () {
   var CM_TOKEN = 'lm_cm_' + 'Xr7Qp2vN9tLk4sWb', L = { data: null, at: 0, busy: 0, err: '' };
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -66,19 +67,25 @@
   function refresh() { ['renderPlanned', 'renderYearly', 'renderMonthly', 'renderInstallments', 'renderBillReminder'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) { } }); try { if (window.renderDashCalendar) renderDashCalendar(); } catch (e) { } }
   // ---- 1) CashMan → LoanMan ----
   var busy = 0;
-  async function pushOut() { if (busy || !window.D || !cfg()) return; busy = 1;
+  async function pushOut() { if (window.LM_AUTO_SYNC !== true) return; if (busy || !window.D || !cfg()) return; busy = 1;
     try { var S = D.lm_synced = D.lm_synced || {}, BP = D.bill_payments || {}, ch = 0;
       for (var k in BP) { var r = BP[k]; if (!r || !r.paid || S[k]) continue; var it = itemOfKey(k); if (!it || !it.lm || r._fromLM) continue;
         var amt = +r.paid_amount || +it.amount || 0, dt = r.paid_date || iso(new Date()), cm = 'CM|' + k;
+        /* dedupe: same contract/person, same amount, ±3 days, not made by CashMan → link to it, don't add */
+        var LD = await load(true), near = function (d) { return Math.abs(new Date(d + 'T00:00:00') - new Date(dt + 'T00:00:00')) <= 3 * 864e5; }, taken = {};
+        Object.keys(S).forEach(function (x) { if (S[x] && S[x].id) taken[S[x].id] = 1; });
+        var dup = LD && (it.lm.t === 'c' ? (LD.txns || []).find(function (x) { return x.did === it.lm.id && x.type === 'repay' && Math.abs(+x.amt - amt) < 0.01 && near(x.date) && !x.cm && !taken[x.id]; })
+                                          : (LD.shares || []).find(function (x) { return x.payer === it.lm.id && x.settle && Math.abs(+x.amt - amt) < 0.01 && near(x.date) && !x.cm && !taken[x.id]; }));
+        if (dup) { S[k] = { id: dup.id, tbl: it.lm.t === 'c' ? 'txns' : 'shares', ext: 1 }; ch = 1; toast2('🔗 Already in LoanMan · ' + it.name + ' (not added again)'); continue; }
         try { var j = it.lm.t === 'c' ? await post({ op: 'addtxn', rec: { did: it.lm.id, date: dt, amt: amt, note: 'From CashMan · ' + it.name, cm: cm } })
                                      : await post({ op: 'addshare', rec: { pid: it.lm.id, date: dt, amt: amt, title: '💸 ' + it.name + ' (CashMan)', cm: cm } });
           S[k] = { id: j.id, tbl: it.lm.t === 'c' ? 'txns' : 'shares' }; ch = 1; toast2('🔗 Recorded in LoanMan · ' + it.name); } catch (e) { console.warn('lmlink push', e); L.err = String(e.message || e); } }
       // un-marked → delete in LoanMan
-      for (var k2 in S) { var r2 = BP[k2]; if (r2 && r2.paid) continue; var s = S[k2]; if (!s || !s.id) { delete S[k2]; ch = 1; continue; }
+      for (var k2 in S) { var r2 = BP[k2]; if (r2 && r2.paid) continue; var s = S[k2]; if (!s || !s.id || s.ext) { delete S[k2]; ch = 1; continue; }
         try { await post({ op: 'del', tbl: s.tbl, id: s.id }); delete S[k2]; ch = 1; toast2('🔗 Removed from LoanMan'); } catch (e) { console.warn('lmlink del', e); } }
       if (ch) { try { saveD(); } catch (e) { } } } finally { busy = 0; } }
   // ---- 2) LoanMan → CashMan ----
-  async function pullIn() { if (!window.D || typeof billOccurrences !== 'function') return; var any = ['planned', 'yearly', 'monthly', 'installments'].some(function (t) { return (D[t] || []).some(function (x) { return x && x.lm; }); }); if (!any) return;
+  async function pullIn() { if (window.LM_AUTO_SYNC !== true) return; if (!window.D || typeof billOccurrences !== 'function') return; var any = ['planned', 'yearly', 'monthly', 'installments'].some(function (t) { return (D[t] || []).some(function (x) { return x && x.lm; }); }); if (!any) return;
     var data = await load(); if (!data) return; var t = new Date(), O = []; try { O = billOccurrences(new Date(t.getFullYear() - 1, t.getMonth(), 1), new Date(t.getFullYear(), t.getMonth() + 2, 0)) || []; } catch (e) { return; }
     var BP = D.bill_payments = D.bill_payments || {}, S = D.lm_synced = D.lm_synced || {}, used = {}, ch = 0;
     Object.keys(S).forEach(function (k) { if (S[k] && S[k].id) used[S[k].id] = 1; });
