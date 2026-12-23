@@ -30,10 +30,12 @@
   function conv(tr) { return tr.getAttribute('data-conv') === '1'; }
   function markConv(tb) { var rev = []; tb.querySelectorAll('tbody tr[data-tk]').forEach(function (r) { var a = +r.getAttribute('data-amt') || 0;
       if (a < 0 && /reversal.*install|installment.*reversal|แปลง.*ผ่อน/i.test(r.getAttribute('data-desc') || '')) rev.push(Math.round(-a * 100)); });
-    tb.querySelectorAll('tbody tr[data-tk]').forEach(function (r) { var a = Math.round((+r.getAttribute('data-amt') || 0) * 100), k = rev.indexOf(a);
+    var ref = []; tb.querySelectorAll('tbody tr[data-tk]').forEach(function (r) { var a = +r.getAttribute('data-amt') || 0, t = { desc: r.getAttribute('data-desc') || '', kind: r.getAttribute('data-kind') || '' }; if (a < 0 && !/payment|ชำระ|thank you|reversal|install|^\\s*CB|cash ?back|rebate|discount|เงินคืน/i.test(String(t.desc || ''))) ref.push(Math.round(-a * 100)); });
+    tb.querySelectorAll('tbody tr[data-tk]').forEach(function (r) { var a = Math.round((+r.getAttribute('data-amt') || 0) * 100), k = rev.indexOf(a), j = ref.indexOf(a); if (a > 0 && j >= 0 && k < 0) { r.setAttribute('data-ref', '1'); ref.splice(j, 1); }
       if (a > 0 && k >= 0 && !isInst(r)) { r.setAttribute('data-conv', '1'); rev.splice(k, 1); } }); }
   function isOn(tr, cb) {
     var tk = tr.getAttribute('data-tk'), off = (D.cashback_off = D.cashback_off || {}), mo = (D.cashback_merchant_off = D.cashback_merchant_off || {});
+    if (tr.getAttribute('data-ref') === '1') return false;   // refunded later → never cashback (even if ticked before)
     if (Object.prototype.hasOwnProperty.call(off, tk)) return !off[tk];
     if (conv(tr)) return false;
     if (isInst(tr) && !(cb && cb.inst)) return false;   // installments: off by default unless card setting allows
@@ -44,9 +46,11 @@
   window.cbPeriod = function (cardName, period, txns) { var c = card(cardName), cb = c && c.cashback, pct = cb ? +cb.pct || 0 : 0; if (!pct) return null;
     var off = (window.D && D.cashback_off) || {}, mo = (window.D && D.cashback_merchant_off) || {}, T = txns || [];
     var rev = []; T.forEach(function (t) { var a = +t.amount || 0; if (a < 0 && /reversal.*install|installment.*reversal|แปลง.*ผ่อน/i.test(t.desc || '')) rev.push(Math.round(-a * 100)); });
+    var ref = []; T.forEach(function (t) { var a = +t.amount || 0; if (a < 0 && !/payment|ชำระ|thank you|reversal|install|^\\s*CB|cash ?back|rebate|discount|เงินคืน/i.test(String(t.desc || ''))) ref.push(Math.round(-a * 100)); });   // Dec 23 2026: refunds (e.g. LAZADA PAY −607.50) cancel the matching purchase
     var base = 0; T.forEach(function (t) { var a = +t.amount || 0, k = String(t.kind || '').toLowerCase(), d = String(t.desc || ''); if (!(a > 0) || /payment|fee|interest|vat|adjust/.test(k) || /ดอกเบี้ย|ค่าธรรมเนียม|INTEREST|FEE|VAT\b/i.test(d)) return;
       var inst = /install/i.test(k) || /\(\d{1,3}\/\d{1,3}\)/.test(d + ' ' + (t.installment_seq ? '(' + t.installment_seq + ')' : '')), tk = [t.last4 || t.card_id || t.card, t.period, t.txn_date, t.amount, t.desc].join('|');
       var cv = !inst && rev.indexOf(Math.round(a * 100)) >= 0; if (cv) rev.splice(rev.indexOf(Math.round(a * 100)), 1);
+      var rf = !cv && ref.indexOf(Math.round(a * 100)) >= 0; if (rf) { ref.splice(ref.indexOf(Math.round(a * 100)), 1); return; }
       var on = Object.prototype.hasOwnProperty.call(off, tk) ? !off[tk] : (cv ? false : (inst && !(cb && cb.inst)) ? false : !mo[(inst ? 'I:' : '') + mkey(d)]);
       if (on) base += a; });
     var raw = base * pct / 100, cap = +cb.cap > 0 ? +cb.cap : 0; return { amt: cap ? Math.min(raw, cap) : raw, base: base, pct: pct, cap: cap, capped: cap && raw > cap }; };
@@ -91,7 +95,7 @@
       var cell = tr.querySelector('.cb-c'); if (!cell) { cell = document.createElement('td'); cell.className = 'cb-c'; cell.style.textAlign = 'center'; tr.insertBefore(cell, tr.firstChild); }
       if (!pct || !eligibleRow(tr)) { cell.innerHTML = ''; tr.style.opacity = ''; return; }
       var on = isOn(tr, cb);
-      cell.innerHTML = '<input type="checkbox" title="' + (conv(tr) ? 'แปลงเป็นผ่อนภายหลัง — ไม่ได้ cashback' : 'ได้ cashback') + '" ' + (on ? 'checked' : '') + ' onclick="event.stopPropagation()" onchange="cbToggleTxn(this)">' + (conv(tr) ? '<div style="font-size:8px;color:var(--warning)">→ผ่อน</div>' : '');
+      cell.innerHTML = tr.getAttribute('data-ref') === '1' ? '<span title="Refunded — no cashback" style="font-size:9px;color:var(--warning)">↩ refund</span>' : '<input type="checkbox" title="' + (conv(tr) ? 'แปลงเป็นผ่อนภายหลัง — ไม่ได้ cashback' : 'ได้ cashback') + '" ' + (on ? 'checked' : '') + ' onclick="event.stopPropagation()" onchange="cbToggleTxn(this)">' + (conv(tr) ? '<div style="font-size:8px;color:var(--warning)">→ผ่อน</div>' : '');
       tr.style.opacity = on ? '' : '.55';
       if (on) { base += +tr.getAttribute('data-amt') || 0; n++; }
     });
