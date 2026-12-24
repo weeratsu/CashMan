@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T09:37:16",
+  "generated_at": "2026-12-24T21:00:05",
   "bill_count": 82,
   "bills": [
     {
@@ -1926,7 +1926,14 @@
       "invoice_date": "2026-12-21",
       "ca_no": "69219988",
       "invoice_file": "[Invoice] 2026-12-22 - 25691221_0069219988_482868.pdf",
-      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\12 - December\\[Invoice] 2026-12-22 - 25691221_0069219988_482868.pdf"
+      "invoice_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\12 - December\\[Invoice] 2026-12-22 - 25691221_0069219988_482868.pdf",
+      "water_charge": 232.6,
+      "vat": 16.28,
+      "paid_amount": 248.88,
+      "paid_date": "2026-12-22",
+      "receipt_file": "[Receipt] 2026-12-22 - 25691222_1297854310.pdf",
+      "receipt_path": "G:\\My Drive\\Documents\\Bills\\Water Bills\\2026\\12 - December\\[Receipt] 2026-12-22 - 25691222_1297854310.pdf",
+      "paid": true
     }
   ]
 }
