@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-23T11:11:55",
+ "generated_at": "2026-12-24T11:10:24",
  "bills": [
   {
    "card": "BAY AIA Visa Platinum",
@@ -4843,11 +4843,42 @@
    "points_date": "2026-11-22",
    "source_file": "ttb e-credit card statement 22-Nov-2026_1394_2026-11-23.pdf",
    "file": "G:\\My Drive\\Documents\\Bills\\Credit Card Statements\\ttb so smart\\2026\\ttb so smart_2026-11 (1).pdf",
+   "payments": [
+    {
+     "amount": 25081.08,
+     "paid_at": "2026-12-02",
+     "ref": "next-statement",
+     "carry": false
+    }
+   ],
+   "paid_total": 25081.08,
+   "paid_date": "2026-12-02",
+   "paid_full": true,
+   "remaining": 0.0
+  },
+  {
+   "card": "ttb so smart",
+   "card_id": "c8",
+   "last4": "1394",
+   "period": "2026-12",
+   "stmt_date": "2026-12-22",
+   "due_date": "2027-01-11",
+   "amount_due": 28887.86,
+   "min_due": 12163.25,
+   "txn_total": 42924.16,
+   "installment_total": 10708.94,
+   "adjustment_total": null,
+   "total_payments": -49826.32,
+   "prev_balance": 25081.08,
+   "points_balance": null,
+   "points_date": "2026-12-22",
+   "source_file": "ttb e-credit card statement 22-Dec-2026_1394_2026-12-23.pdf",
+   "file": "G:\\My Drive\\Documents\\Bills\\Credit Card Statements\\ttb so smart\\2026\\ttb so smart_2026-12.pdf",
    "payments": [],
    "paid_total": 0.0,
    "paid_date": null,
    "paid_full": false,
-   "remaining": 25081.08
+   "remaining": 28887.86
   }
  ]
 }
