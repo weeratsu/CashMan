@@ -33,11 +33,16 @@
     if(typeof D==='undefined'||!D||!D.profile){ badge('⚠ no data to push','var(--error,#c33)'); return; }
     if(!isReal(D)){ badge('⚠ local data empty - not pushed','var(--error,#c33)'); console.warn('CashMan: data looks empty - not pushed'); return; }
     badge('↑ pushing to Sheet…');
-    var _out=null; __call(cfg.endpoint+'?action=all&token='+encodeURIComponent(cfg.readToken||cfg.writeToken)+'&t='+Date.now(),undefined,3).then(function(rs){ var rm=(rs&&rs.ok&&rs.data)||null, lc=JSON.parse(JSON.stringify(D)); _out=(rm&&rm.profile&&getBase())?merged(lc,rm):lc; return post(_out); }).then(function(res){
+    var _out=null; __call(cfg.endpoint+'?action=all&token='+encodeURIComponent(cfg.readToken||cfg.writeToken)+'&t='+Date.now(),undefined,3).then(function(rs){ var rm=(rs&&rs.ok&&rs.data)||null, lc=JSON.parse(JSON.stringify(D)); if(rm&&rm.profile&&!getBase()) throw new Error('เครื่องนี้ยังไม่เคย sync กับ Sheet - ไม่ส่งทับ (กดโหลดจาก Sheet ก่อน)'); _out=(rm&&rm.profile)?merged(lc,rm):lc; return post(_out); }).then(function(res){
       if(!res||!res.ok) throw new Error((res&&res.error)||'push failed');
       setBase(_out); dirty(false); badge('✓ pushed to Sheet','var(--success,#2a7)'); console.log('CashMan: pushed to Sheet OK');
     }).catch(function(e){ if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('⚠ push failed: '+String((e&&e.message)||e).slice(0,70),'var(--error,#c33)'); console.warn('CashMan push failed:',e); });
   };
+  // Dec 25 2026: explicit FULL overwrite of the Sheet with THIS browser's data (use only on the device that has the correct data)
+  window.cmSyncForcePush=function(){ if(typeof D==='undefined'||!D||!isReal(D)){ badge('\u26a0 local data empty - not pushed','var(--error,#c33)'); return; }
+    var go=function(){ badge('\u2191 overwriting Sheet\u2026'); post(JSON.parse(JSON.stringify(D))).then(function(r){ if(!r||!r.ok) throw new Error((r&&r.error)||'push failed'); setBase(JSON.parse(JSON.stringify(D))); dirty(false); badge('\u2713 Sheet = ข้อมูลเครื่องนี้แล้ว','var(--success,#2a7)'); }).catch(function(e){ badge('\u26a0 '+String((e&&e.message)||e).slice(0,80),'var(--error,#c33)'); }); };
+    var msg='เขียนทับ Google Sheet ทั้งหมดด้วยข้อมูลในเครื่องนี้? (Last modified '+String(D.last_modified||'').replace('T',' ').slice(0,16)+')';
+    if(typeof cmConfirm==='function') cmConfirm(msg,go,{title:'Force Push',danger:true}); else go(); };
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
   // Dec 25 2026: SAFE RESET for a stale phone/iPad — open index.html?fromsheet=1 : throw away THIS browser's copy
   // (nothing is pushed), then the first pull adopts the Google Sheet as a brand-new browser would.
@@ -101,9 +106,20 @@
   //  • plain objects (bill_payments, retirement, profile…): merged per key, recursively.
   //  • scalars / arrays without ids: local if changed since base, else remote.
   // So a stale tab/device only writes what IT changed — it can no longer wipe edits made elsewhere.
-  var BASEK='cashflow_sheet_base';
-  function getBase(){ try{ return JSON.parse(localStorage.getItem(BASEK)||'null'); }catch(e){ return null; } }
-  function setBase(x){ try{ localStorage.setItem(BASEK,JSON.stringify(x)); }catch(e){} }
+  var BASEK='cashflow_sheet_base', _memBase=null;
+  function getBase(){ if(_memBase) return _memBase; try{ return JSON.parse(localStorage.getItem(BASEK)||'null'); }catch(e){ return null; } }
+  function setBase(x){ _memBase=null; try{ localStorage.setItem(BASEK,JSON.stringify(x)); }catch(e){ try{ localStorage.removeItem(BASEK); }catch(_){} _memBase=x; } }
+  // Dec 25 2026: iPhone/iPad Safari localStorage quota (~5MB) is smaller than PC Chrome. setItem of the Sheet data failed
+  // SILENTLY -> loadD() read the old/empty copy -> phone showed stale/0 accounts while the badge said '✓ synced'.
+  // saveMain(): free space (drop base copy + caches) and retry; if it still doesn't fit, keep the data in memory and serve it to loadD.
+  var _memMain=null;
+  function saveMain(str){ var K=(typeof SKEY!=='undefined'&&SKEY)||'cashflow_v5';
+    try{ localStorage.setItem(K,str); _memMain=null; return true; }catch(e){}
+    ['cashflow_sheet_base','cm_inspay_cache','cashflow_v4'].forEach(function(k){ try{ localStorage.removeItem(k); }catch(_){} });
+    try{ localStorage.removeItem(K); localStorage.setItem(K,str); _memMain=null; return true; }catch(e){}
+    _memMain=str; badge('\u26a0 เครื่องนี้พื้นที่เก็บไม่พอ \u2014 ใช้ข้อมูลจาก Sheet (ไม่บันทึกในเครื่อง)','var(--warning,#d97706)'); return false; }
+  try{ var _sG0=window.sG; if(typeof _sG0==='function'){ window.sG=function(k){ if(_memMain&&k===((typeof SKEY!=='undefined'&&SKEY)||'cashflow_v5')) return _memMain; return _sG0.apply(this,arguments); }; } }catch(e){}
+  window.__cmStoreInfo=function(){ var n=0; try{ for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); n+=k.length+(localStorage.getItem(k)||'').length; } }catch(e){} return {chars:n, mem:!!_memMain, memBase:!!_memBase}; };
   function J(x){ return JSON.stringify(x===undefined?null:x); }
   function isObj(x){ return x&&typeof x==='object'&&!Array.isArray(x); }
   function idArr(a){ return Array.isArray(a)&&a.length>0&&a.every(function(r){ return r&&typeof r==='object'&&r.id!=null; }); }
@@ -181,7 +197,7 @@
       setBase(out);
       // adopt what came from other devices (only if nothing new was typed meanwhile)
       if(g===gen && J(out)!==snap){
-        try{ localStorage.setItem(SKEY,JSON.stringify(out)); }catch(e){}
+        saveMain(JSON.stringify(out));
         try{ loadD(); DATA_READY=true; try{ simulate(); }catch(e){} try{ renderAllTabs(); }catch(e){} }catch(e){}
         if(typeof toast==='function') toast('\u2601 รวมข้อมูลจากเครื่องอื่นแล้ว');
       }
@@ -223,7 +239,7 @@
         if(!rReal && lReal){ gen++; dirty(true); schedule(0); badge('\u2191 restoring Sheet from local\u2026'); return; } // Sheet empty/broken -> repair from local
         if(takeRemote){
           setBase(remote);                         // v12: this is now the agreed copy
-          try{ localStorage.setItem(SKEY,JSON.stringify(remote)); }catch(e){}
+          saveMain(JSON.stringify(remote));
           loadD(); DATA_READY=true;               // re-run CashMan's own migrations on the Sheet data
           try{ loadForm(); }catch(e){}
           try{ if(typeof utilAutoSyncPlanned==='function') utilAutoSyncPlanned(); }catch(e){}
