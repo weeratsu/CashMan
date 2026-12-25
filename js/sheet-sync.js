@@ -39,6 +39,10 @@
     }).catch(function(e){ if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('⚠ push failed: '+String((e&&e.message)||e).slice(0,70),'var(--error,#c33)'); console.warn('CashMan push failed:',e); });
   };
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
+  // Dec 25 2026: SAFE RESET for a stale phone/iPad — open index.html?fromsheet=1 : throw away THIS browser's copy
+  // (nothing is pushed), then the first pull adopts the Google Sheet as a brand-new browser would.
+  try{ if(/[?&]fromsheet=1/.test(location.search)){ localStorage.removeItem((typeof SKEY!=='undefined'&&SKEY)||'cashflow_v5'); localStorage.removeItem('cashflow_sheet_base'); localStorage.removeItem(DIRTY);
+    try{ history.replaceState(null,'',location.pathname+location.hash); }catch(e){} window.__cmFromSheet=1; } }catch(e){}
   // NEW-BROWSER GUARD: if this browser had NO CashMan data before the app started, the local D is
   // just defaults (+ auto-synced utility bills). Never let that overwrite the real Sheet:
   // pushes are blocked until the first pull has finished, and a fresh browser always ADOPTS the Sheet.
@@ -250,6 +254,12 @@
   window.cmSyncTogglePause=function(paused){ if(paused){ window.cmSyncOff(); } else { window.cmSyncOn(true); } };
   if(document.body) window._cmUpdSyncCtl(); else window.addEventListener('DOMContentLoaded',function(){ window._cmUpdSyncCtl(); });
 
+  // Dec 25 2026: phone / iPad keep the page alive in the background -> pull again when the app comes back to the front
+  // (and every 2 min while visible). Unsent local edits are pushed first (3-way merge), never blindly overwritten.
+  var _lastPull=Date.now();
+  function _resume(){ if(document.visibilityState!=='visible'||!pulledOnce||pushing) return; if(Date.now()-_lastPull<15000) return; _lastPull=Date.now(); (dirty())?schedule(0):pull(); }
+  document.addEventListener('visibilitychange',_resume); window.addEventListener('focus',_resume); window.addEventListener('pageshow',function(e){ if(e.persisted) _resume(); });
+  setInterval(function(){ if(document.visibilityState==='visible'&&Date.now()-_lastPull>120000) _resume(); },30000);
   // run after app.js finished its init (load + first render)
   if(document.readyState==='complete') setTimeout(pull,300); else window.addEventListener('load',function(){ setTimeout(pull,300); });
 })();

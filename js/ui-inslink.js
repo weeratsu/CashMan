@@ -52,7 +52,7 @@
   new MutationObserver(function () { if (document.getElementById('rec-edit-ov')) decoPop(); }).observe(document.body, { childList: true });
   // ---- 2) expose to IPF + override autopay card from linked yearly ----
   function hookIPF() { if (!window.IPF || IPF._lk) return; IPF._lk = 1; IPF.linkOf = linkOf;
-    var ap = IPF.apOf; IPF.apOf = function (uid) { var y = linkOf(uid), a = ap ? ap(uid) : null; if (!y) return a;
+    var ap = IPF.apOf; IPF.apOf = function (uid) { var y = linkOf(uid), a = ap ? ap(uid) : null; if (!y) return a; if (!a && !y.auto_pay) return null;  // Dec 25: linked Yearly item alone ≠ autopay (only if Yearly is auto-pay or policy has Autopay)
       var c = (D.cards || []).find(function (k) { return k.id === y.card || k.name === y.card; }); return Object.assign({}, a || {}, { on: 1, yearly: y.name, card_id: c ? c.id : (a && a.card_id) || '', card: c ? (c.name || '') + (c.last4 ? ' ·' + c.last4 : '') : (y.card && y.card !== 'Cash/Direct' ? y.card : ''), dm: (y.billing_day || '') + '/' + (y.month || ''), auto: !!y.auto_pay }); }; }
   // ---- 3) payment sync CashMan → IPF ----
   var busy = 0;
