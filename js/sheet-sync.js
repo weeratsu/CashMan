@@ -39,10 +39,13 @@
     }).catch(function(e){ if(/bad token/.test(String((e&&e.message)||e))) __badToken('cm_sheet_cfg'); badge('⚠ push failed: '+String((e&&e.message)||e).slice(0,70),'var(--error,#c33)'); console.warn('CashMan push failed:',e); });
   };
   // Dec 25 2026: explicit FULL overwrite of the Sheet with THIS browser's data (use only on the device that has the correct data)
+  window.cmReloadFromSheet=function(){ var go=function(){ location.href=location.pathname+'?fromsheet=1'+location.hash; };
+    var msg='ล้างข้อมูลในเครื่องนี้ แล้วโหลดจาก Google Sheet ใหม่?'+(dirty()?' \u26a0 เครื่องนี้มีข้อมูลที่ยังไม่ได้ส่งขึ้น Sheet จะหายไป':'');
+    if(typeof cmConfirm==='function') cmConfirm(msg,go,{title:'โหลดจาก Sheet ใหม่'}); else go(); };
   window.cmSyncForcePush=function(){ if(typeof D==='undefined'||!D||!isReal(D)){ badge('\u26a0 local data empty - not pushed','var(--error,#c33)'); return; }
     var go=function(){ badge('\u2191 overwriting Sheet\u2026'); post(JSON.parse(JSON.stringify(D))).then(function(r){ if(!r||!r.ok) throw new Error((r&&r.error)||'push failed'); setBase(JSON.parse(JSON.stringify(D))); dirty(false); badge('\u2713 Sheet = ข้อมูลเครื่องนี้แล้ว','var(--success,#2a7)'); }).catch(function(e){ badge('\u26a0 '+String((e&&e.message)||e).slice(0,80),'var(--error,#c33)'); }); };
     var msg='เขียนทับ Google Sheet ทั้งหมดด้วยข้อมูลในเครื่องนี้? (Last modified '+String(D.last_modified||'').replace('T',' ').slice(0,16)+')';
-    if(typeof cmConfirm==='function') cmConfirm(msg,go,{title:'Force Push',danger:true}); else go(); };
+    if(typeof cmConfirm==='function') cmConfirm(msg,go,{title:'Force Push'}); else go(); };
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
   // Dec 25 2026: SAFE RESET for a stale phone/iPad — open index.html?fromsheet=1 : throw away THIS browser's copy
   // (nothing is pushed), then the first pull adopts the Google Sheet as a brand-new browser would.
