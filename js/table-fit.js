@@ -48,7 +48,7 @@
      lock=true; bar.scrollLeft=b.scrollLeft; lock=false;
    }
    bar.addEventListener('scroll',function(){ if(lock||!cur) return; cur.scrollLeft=bar.scrollLeft; });
-   document.addEventListener('scroll',function(e){ if(e.target===bar) return; update(); },true);   // page OR table scrolled
+   var _rq=0; document.addEventListener('scroll',function(e){ if(e.target===bar) return; if(e.target&&e.target.closest&&e.target.closest('.nav')) return; if(_rq) return; _rq=1; requestAnimationFrame(function(){ _rq=0; update(); }); },{capture:true,passive:true});   // Dec 25: rAF-throttled, side menu ignored   // page OR table scrolled
    window.addEventListener('resize',update);
    window.__tableFitFloat=update;
    setTimeout(update,300);

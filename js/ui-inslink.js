@@ -68,12 +68,22 @@
           if (c) rec.card_id = c.id;
           try { var j = await IPF.api({ action: 'pay', cid: b.cust.id, uid: x.uid, op: 'add', rec: rec }); x.pay = j.pay || (x.pay || []).concat([rec]); S[k] = rec.id; ch = 1; if (typeof toast === 'function') toast('🛡️ บันทึกจ่าย ' + (x.name || '') + ' ลง IPF แล้ว'); }
           catch (e) { console.warn('inslink sync', e); } } }
+      // Dec 25 2026: AUTOPAY — policy set to Autopay (IPF ☑ / CashMan badge / linked auto Yearly) → once the due date has passed and
+      // nothing is recorded for that due, add the payment to IPF automatically (amount = premium, card = autopay card). Once per due.
+      var A = D.ins_auto_done = D.ins_auto_done || {}, today = iso(new Date());
+      for (var b2 of P) { var x2 = b2.main, ap = IPF.apOf ? IPF.apOf(x2.uid) : null; if (!ap) continue; var ly = linkOf(x2.uid); if (ly && !ly.auto_pay && !x2.au && !(D.ins_autopay || {})[x2.uid]) continue;
+        var dues = IPF.dues(x2).filter(function (d) { var k = iso(d); return k <= today && k >= iso(new Date(Date.now() - 45 * 864e5)); });
+        for (var d2 of dues) { var dk2 = iso(d2), key = x2.uid + '|' + dk2; if (A[key] || (x2.pay || []).some(function (p) { return p.due === dk2; })) continue;
+          var cid = ap.card_id || '', rec2 = { id: 'au' + Date.now().toString(36), due: dk2, d: dk2, amt: IPF.prem(b2), ch: cid ? 'card' : 'transfer', rm: 'Autopay (CashMan)' }; if (cid) rec2.card_id = cid;
+          try { var j2 = await IPF.api({ action: 'pay', cid: b2.cust.id, uid: x2.uid, op: 'add', rec: rec2 }); x2.pay = j2.pay || (x2.pay || []).concat([rec2]); A[key] = rec2.id; ch = 1; if (typeof toast === 'function') toast('🤖 Autopay recorded · ' + (x2.name || '') + ' ' + dk2); }
+          catch (e) { console.warn('autopay', e); } } }
+      try { if (ch && typeof window.ipView === 'function') { var lb = document.querySelector('#bp-inspay'); if (lb && lb.offsetParent !== null) IPF.load(); } } catch (e) { }
       if (ch) { try { saveD(); } catch (e) { } } } finally { busy = 0; } }
   // ---- boot ----
   function boot() { if (!window.D || typeof renderYearly !== 'function') return setTimeout(boot, 300); hookIPF();
     var r = window.renderYearly; window.renderYearly = function () { var o = r.apply(this, arguments); try { hookIPF(); decorate(); } catch (e) { console.warn(e); } return o; };
     var sv = window.saveD; if (sv && !sv._lk) { window.saveD = function () { var o = sv.apply(this, arguments); setTimeout(sync, 800); return o; }; window.saveD._lk = 1; }
     setInterval(function () { hookIPF(); if (document.getElementById('yearly-body') && !document.querySelector('#yearly-body .ins-link') && document.querySelector('#yearly-body tr.y-detail')) decorate(); }, 2000);
-    setTimeout(sync, 4000); }
+    setTimeout(sync, 4000); setTimeout(sync, 15000); setInterval(function () { if (!document.hidden) sync(); }, 30 * 60e3); }   // Dec 25 2026: also after IPF has loaded + every 30 min (autopay)
   boot();
 })();

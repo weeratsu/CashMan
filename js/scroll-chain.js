@@ -6,6 +6,7 @@
   function canY(el) { var s = getComputedStyle(el); return /(auto|scroll|overlay)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1; }
   function inFixed(el) { for (var e = el; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).position === 'fixed') return true; return false; }
   window.addEventListener('wheel', function (ev) {
+    if (ev.target && ev.target.closest && ev.target.closest('.nav')) return;   // Dec 25: side menu scrolls natively (no getComputedStyle per wheel tick)
     if (ev.ctrlKey || ev.shiftKey || Math.abs(ev.deltaY) < Math.abs(ev.deltaX)) return;
     var dy = ev.deltaMode === 1 ? ev.deltaY * 16 : ev.deltaMode === 2 ? ev.deltaY * innerHeight : ev.deltaY, box = null;
     for (var el = ev.target; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
