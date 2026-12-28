@@ -79,6 +79,7 @@ ov.innerHTML='<div style="background:var(--bg2,#fff);color:var(--text);border-ra
  +'</div>'
  +'<div id="ta-dowwrap" style="visibility:hidden">'+row('On day','<select id="ta-dow" class="sel">'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(function(n,i){return '<option value="'+i+'">'+n+'</option>';}).join('')+'</select>')+'</div>'
  +'<div class="ta-rw" style="visibility:hidden">'+row('Until (optional)','<input id="ta-until" type="date" class="inp">')+'</div>'
+ +'<div class="ta-rw" style="visibility:hidden;grid-column:1/-1"><label style="display:flex;gap:6px;align-items:center;font-size:11px;cursor:pointer"><input id="ta-fromdone" type="checkbox"> นับรอบถัดไปจากวันที่ทำ <span style="font-size:9px;color:var(--text3)">(เช่น บริจาคเลือด: ทำวันที่ 26 → รอบหน้าวันที่ 26)</span></label></div>'
  +'</div>'
  +'</div>'
  +'<div id="ta-err" style="color:var(--error);font-size:10px;min-height:14px;margin-top:6px"></div>'
@@ -110,7 +111,7 @@ var t={id:_todoId(),title:title,note:g('ta-note'),url:g('ta-url'),
  deadline_mode:mode,due_date:mode==='date'?due:'',due_time:g('ta-time'),deadline_date:(g('ta-dl')&&(mode!=='date'||g('ta-dl')>=due))?g('ta-dl'):'',
  recur:recur,recur_every:Math.max(1,parseInt(g('ta-every'))||1),
  recur_dow:(recur==='weekly'&&g('ta-dow')!=='')?parseInt(g('ta-dow')):d0.getDay(),
- recur_dom:d0.getDate(),recur_month:d0.getMonth()+1,recur_until:recur!=='none'?g('ta-until'):'',
+ recur_dom:d0.getDate(),recur_month:d0.getMonth()+1,recur_until:recur!=='none'?g('ta-until'):'',recur_from_done:recur!=='none'&&!!(document.getElementById('ta-fromdone')||{}).checked,
  category:g('ta-cat')||((D.todo_cats&&D.todo_cats[0])||'Other'),priority:parseInt(g('ta-pri'))||2,
  done:false,done_date:'',link_type:'',link_ref:''};
 D.todos.push(t);
@@ -252,7 +253,9 @@ if(wasRecurring){
 // AFTER I did it" cadence (e.g. clean the fountain every 7 days). Doing it early (done 19 while due 20)
 // must make the next one 19+7=26, NOT 20+7=27. Weekly/monthly/yearly keep anchoring to their fixed
 // weekday/day-of-month, so for those we roll from the later of the due date or the done date.
-var from=(t.recur==='daily')?doneISO:((occDue&&occDue>doneISO)?occDue:doneISO);
+var from=(t.recur==='daily'||t.recur_from_done)?doneISO:((occDue&&occDue>doneISO)?occDue:doneISO);
+// Dec 28 2026: 'นับจากวันที่ทำ' → next = done date + N (re-anchor day-of-month/weekday/month to the done date)
+if(t.recur_from_done&&t.recur!=='daily'){var _dd=new Date(doneISO+'T00:00:00');t.recur_dom=_dd.getDate();t.recur_dow=_dd.getDay();t.recur_month=_dd.getMonth()+1;}
 var next=_todoNextDate(t,from);
 // Stop recurring once the next occurrence would fall past the "until" end date — mark done
 // instead of rolling forever (keeps the task + its history, just no new occurrences).
@@ -433,7 +436,7 @@ function _tdDue(t,MON,DOW){
   var n=+(t.recur_every||1), u={daily:'\u0e27\u0e31\u0e19',weekly:'\u0e2a\u0e31\u0e1b\u0e14\u0e32\u0e2b\u0e4c',monthly:'\u0e40\u0e14\u0e37\u0e2d\u0e19',yearly:'\u0e1b\u0e35'}[t.recur]||'';
   var r='\ud83d\udd01 '+(n>1?'\u0e17\u0e38\u0e01 '+n+' '+u:{daily:'\u0e17\u0e38\u0e01\u0e27\u0e31\u0e19',weekly:'\u0e17\u0e38\u0e01\u0e2a\u0e31\u0e1b\u0e14\u0e32\u0e2b\u0e4c',monthly:'\u0e17\u0e38\u0e01\u0e40\u0e14\u0e37\u0e2d\u0e19',yearly:'\u0e17\u0e38\u0e01\u0e1b\u0e35'}[t.recur]);
   if(t.recur==='weekly') r+=' ('+DOW[t.recur_dow||0]+')';
-  if(t.recur==='monthly') r+=' (\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 '+(t.recur_dom||1)+')';
+  if(t.recur_from_done&&t.recur!=='daily') r+=' (\u0e19\u0e31\u0e1a\u0e08\u0e32\u0e01\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e17\u0e33)'; else if(t.recur==='monthly') r+=' (\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 '+(t.recur_dom||1)+')';
   out.push('<span class="tchip">'+r+'</span>');
  }
  if(t.link) out.push('<span class="tchip">\ud83d\udd17 link</span>');
@@ -781,7 +784,7 @@ function todoEditOpen(id){
  $('ta-datewrap').style.visibility=(t.deadline_mode==='date')?'visible':'hidden';$('ta-date').value=t.due_date||'';
  $('ta-time').value=t.due_time||'';$('ta-dl').value=t.deadline_date||'';$('ta-recur').value=t.recur||'none';
  // Nov 10 2026: same layout as New task — repeat details use the popup's own fields; only the bill/card Link select is borrowed from the row editor
- $('ta-every').value=String(t.recur_every||1);$('ta-until').value=t.recur_until||'';
+ $('ta-every').value=String(t.recur_every||1);$('ta-until').value=t.recur_until||'';if($('ta-fromdone'))$('ta-fromdone').checked=!!t.recur_from_done;
  $('ta-dow').value=String(t.recur_dow!=null?t.recur_dow:0);$('ta-dow')._set=1;todoAddRecurUI();
  var c=_todoRowCache[id],extra='';
  if(c&&c.r2){var tmp=document.createElement('div');tmp.innerHTML='<table><tbody><tr>'+c.r2+'</tr></tbody></table>';
@@ -801,7 +804,7 @@ function todoEditSave(id){
  t.deadline_mode=mode;t.due_date=mode==='date'?due:'';t.due_time=g('ta-time');
  var dl=g('ta-dl');t.deadline_date=(dl&&(mode!=='date'||dl>=due))?dl:'';  // Dec 17 2026: keep deadline for ASAP/none tasks too
  var rc=g('ta-recur')||'none';if(rc!==t.recur){t.recur=rc;if(rc!=='none'&&t.due_date){var d0=new Date(t.due_date+'T00:00:00');t.recur_dow=d0.getDay();t.recur_dom=d0.getDate();t.recur_month=d0.getMonth()+1;}}
- if(rc!=='none'){t.recur_every=Math.max(1,parseInt(g('ta-every'))||1);t.recur_until=g('ta-until');
+ if(rc!=='none'){t.recur_every=Math.max(1,parseInt(g('ta-every'))||1);t.recur_until=g('ta-until');t.recur_from_done=!!(document.getElementById('ta-fromdone')||{}).checked;
   if(rc==='weekly'&&g('ta-dow')!=='')t.recur_dow=parseInt(g('ta-dow'));}
  else t.recur_until='';
  var ex=document.getElementById('ta-extra');
