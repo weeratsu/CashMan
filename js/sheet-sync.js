@@ -46,6 +46,8 @@
     var go=function(){ badge('\u2191 overwriting Sheet\u2026'); post(JSON.parse(JSON.stringify(D))).then(function(r){ if(!r||!r.ok) throw new Error((r&&r.error)||'push failed'); setBase(JSON.parse(JSON.stringify(D))); dirty(false); badge('\u2713 Sheet = ข้อมูลเครื่องนี้แล้ว','var(--success,#2a7)'); }).catch(function(e){ badge('\u26a0 '+String((e&&e.message)||e).slice(0,80),'var(--error,#c33)'); }); };
     var msg='เขียนทับ Google Sheet ทั้งหมดด้วยข้อมูลในเครื่องนี้? (Last modified '+String(D.last_modified||'').replace('T',' ').slice(0,16)+')';
     if(typeof cmConfirm==='function') cmConfirm(msg,go,{title:'Force Push'}); else go(); };
+  var _adopting=0;   // Dec 28: saves fired while redrawing adopted Sheet data are NOT new edits (stopped endless 'saving to Sheet…' loop)
+  function noLM(x){ try{ var c=JSON.parse(typeof x==='string'?x:JSON.stringify(x)); delete c.last_modified; return JSON.stringify(c); }catch(e){ return ''; } }
   var DIRTY='cashflow_sheet_dirty', timer=null, pushing=false, gen=0;
   // Dec 25 2026: SAFE RESET for a stale phone/iPad — open index.html?fromsheet=1 : throw away THIS browser's copy
   // (nothing is pushed), then the first pull adopts the Google Sheet as a brand-new browser would.
@@ -199,9 +201,9 @@
       if(!res||!res.ok) throw new Error((res&&res.error)||'save failed');
       setBase(out);
       // adopt what came from other devices (only if nothing new was typed meanwhile)
-      if(g===gen && J(out)!==snap){
+      if(g===gen && noLM(out)!==noLM(snap)){
         saveMain(JSON.stringify(out));
-        try{ loadD(); DATA_READY=true; try{ simulate(); }catch(e){} try{ renderAllTabs(); }catch(e){} }catch(e){}
+        _adopting=1; try{ loadD(); DATA_READY=true; try{ simulate(); }catch(e){} try{ renderAllTabs(); }catch(e){} }catch(e){} _adopting=0;
         if(typeof toast==='function') toast('\u2601 รวมข้อมูลจากเครื่องอื่นแล้ว');
       }
       if(g===gen) dirty(false); else schedule(1500);   // newer edits arrived meanwhile -> push again
@@ -215,7 +217,7 @@
   // hook saveD (defined in data.js, which loads before this file)
   var _saveD=window.saveD;
   if(typeof _saveD==='function'){
-    window.saveD=function(){ var r=_saveD.apply(this,arguments); gen++; dirty(true); schedule(1500); return r; };
+    window.saveD=function(){ var r=_saveD.apply(this,arguments); if(_adopting) return r; gen++; dirty(true); schedule(1500); return r; };
   }
   // v11: local last_modified as stored BEFORE this session's load-time auto-saves (migrations,
   // card/utility auto-sync). Those stamp last_modified=now, which made a stale device look newer than
@@ -243,11 +245,11 @@
         if(takeRemote){
           setBase(remote);                         // v12: this is now the agreed copy
           saveMain(JSON.stringify(remote));
-          loadD(); DATA_READY=true;               // re-run CashMan's own migrations on the Sheet data
+          _adopting=1; loadD(); DATA_READY=true;               // re-run CashMan's own migrations on the Sheet data
           try{ loadForm(); }catch(e){}
           try{ if(typeof utilAutoSyncPlanned==='function') utilAutoSyncPlanned(); }catch(e){}
           try{ simulate(); }catch(e){}
-          try{ renderAllTabs(); }catch(e){}
+          try{ renderAllTabs(); }catch(e){} _adopting=0;
           if(typeof toast==='function') toast('\u2601 Loaded newer data from Google Sheet');
           dirty(false);
         } else if((ll && ll>rl) || dirty()){ if(!getBase()) setBase(remote); gen++; dirty(true); schedule(0); }   // v12: no base yet → Sheet is base, so only local diffs win
